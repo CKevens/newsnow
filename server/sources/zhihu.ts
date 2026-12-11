@@ -1,53 +1,42 @@
 interface Res {
   data: {
-    type: "hot_list_feed"
-    style_type: "1"
-    feed_specific: {
-      answer_count: 411
-    }
+    type: string
+    style_type: string
+    id: string
     target: {
-      title_area: {
-        text: string
-      }
-      excerpt_area: {
-        text: string
-      }
-      image_area: {
-        url: string
-      }
-      metrics_area: {
-        text: string
-        font_color: string
-        background: string
-        weight: string
-      }
-      label_area: {
-        type: "trend"
-        trend: number
-        night_color: string
-        normal_color: string
-      }
-      link: {
-        url: string
-      }
+      id: number
+      title: string
+      url: string
+      excerpt: string
+      answer_count: number
+      follower_count: number
     }
   }[]
 }
 
 export default defineSource({
   zhihu: async () => {
-    const url = "https://www.zhihu.com/api/v3/feed/topstory/hot-list-web?limit=20&desktop=true"
-    const res: Res = await myFetch(url)
+    // www.zhihu.com 的 hot-list-web 接口现已强制要求登录(401/403)，
+    // 改用 api.zhihu.com 的 topstory 接口，数据字段基本一致。
+    const res: Res = await myFetch("https://api.zhihu.com/topstory/hot-list?limit=20", {
+      headers: {
+        Referer: "https://www.zhihu.com/",
+        "User-Agent": "ZhihuHybrid com.zhihu.android/Futureve/10.4.0 Mozilla/5.0 (Linux; Android 12)",
+      },
+    })
     return res.data
+      .filter((k) => k.target && k.target.title && k.target.url)
       .map((k) => {
+        const qid = String(k.target.id ?? k.target.url.match(/(\d+)\/?$/)?.[1] ?? "")
         return {
-          id: k.target.link.url.match(/(\d+)$/)?.[1] ?? k.target.link.url,
-          title: k.target.title_area.text,
+          id: qid,
+          title: k.target.title,
           extra: {
-            info: k.target.metrics_area.text,
-            hover: k.target.excerpt_area.text,
+            info: k.target.answer_count ? `${k.target.answer_count} 个回答` : undefined,
+            hover: k.target.excerpt,
           },
-          url: k.target.link.url,
+          // 接口返回 api.zhihu.com/questions/<id>，转成用户可访问的问题页
+          url: `https://www.zhihu.com/question/${qid}`,
         }
       })
   },
