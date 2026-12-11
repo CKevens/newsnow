@@ -406,7 +406,7 @@ export const originSources = {
       },
     },
   },
-  "52pojie": {
+  "wuaipoji": {
     name: "吾爱破解",
     column: "tech",
     color: "red",
