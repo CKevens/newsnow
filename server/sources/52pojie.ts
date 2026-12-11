@@ -5,7 +5,8 @@ import type { NewsItem } from "@shared/types"
 
 // 吾爱破解论坛 —— 人气热门栏目（页面为 GBK 编码）
 const base = "https://www.52pojie.cn"
-const hot = defineSource(async () => {
+
+export default defineSource(async () => {
   const response: ArrayBuffer = await myFetch(`${base}/forum.php?mod=guide&view=hot`, {
     responseType: "arrayBuffer",
   })
@@ -25,9 +26,4 @@ const hot = defineSource(async () => {
   })
 
   return news
-})
-
-export default defineSource({
-  "52pojie": hot,
-  "52pojie-hot": hot,
 })
