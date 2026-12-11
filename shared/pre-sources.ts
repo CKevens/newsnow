@@ -21,6 +21,7 @@ export const originSources = {
       share: {
         title: "最新分享",
         column: "tech",
+        type: "hottest",
       },
     },
   },
@@ -222,19 +223,6 @@ export const originSources = {
       },
     },
   },
-  "xueqiu": {
-    name: "雪球",
-    color: "blue",
-    home: "https://xueqiu.com",
-    column: "finance",
-    sub: {
-      hotstock: {
-        title: "热门股票",
-        interval: Time.Realtime,
-        type: "hottest",
-      },
-    },
-  },
   "gelonghui": {
     name: "格隆汇",
     color: "blue",
@@ -268,20 +256,6 @@ export const originSources = {
     home: "https://solidot.org",
     interval: Time.Slow,
   },
-  "hackernews": {
-    name: "Hacker News",
-    color: "orange",
-    column: "tech",
-    type: "hottest",
-    home: "https://news.ycombinator.com/",
-  },
-  "producthunt": {
-    name: "Product Hunt",
-    color: "red",
-    column: "tech",
-    type: "hottest",
-    home: "https://www.producthunt.com/",
-  },
   "github": {
     name: "Github",
     color: "gray",
@@ -291,31 +265,6 @@ export const originSources = {
       "trending-today": {
         title: "Today",
         type: "hottest",
-      },
-    },
-  },
-  "bilibili": {
-    name: "哔哩哔哩",
-    color: "blue",
-    home: "https://www.bilibili.com",
-    sub: {
-      "hot-search": {
-        title: "热搜",
-        column: "china",
-        type: "hottest",
-      },
-      "hot-video": {
-        title: "热门视频",
-        disable: "cf",
-        column: "china",
-        type: "hottest",
-      },
-      "ranking": {
-        title: "排行榜",
-        column: "china",
-        disable: "cf",
-        type: "hottest",
-        interval: Time.Common,
       },
     },
   },
@@ -384,13 +333,6 @@ export const originSources = {
     home: "https://www.smzdm.com",
     disable: true,
   },
-  "nowcoder": {
-    name: "牛客",
-    column: "china",
-    color: "blue",
-    type: "hottest",
-    home: "https://www.nowcoder.com",
-  },
   "sspai": {
     name: "少数派",
     column: "tech",
@@ -413,25 +355,6 @@ export const originSources = {
     title: "热点资讯",
     home: "https://www.ifeng.com",
   },
-  "chongbuluo": {
-    name: "虫部落",
-    column: "china",
-    color: "green",
-    home: "https://www.chongbuluo.com",
-    sub: {
-      latest: {
-        title: "最新",
-        interval: Time.Common,
-        home: "https://www.chongbuluo.com/forum.php?mod=guide&view=newthread",
-      },
-      hot: {
-        title: "最热",
-        type: "hottest",
-        interval: Time.Common,
-        home: "https://www.chongbuluo.com/forum.php?mod=guide&view=hot",
-      },
-    },
-  },
   "douban": {
     name: "豆瓣",
     column: "china",
@@ -439,14 +362,6 @@ export const originSources = {
     color: "green",
     type: "hottest",
     home: "https://www.douban.com",
-  },
-  "steam": {
-    name: "Steam",
-    column: "world",
-    title: "在线人数",
-    color: "blue",
-    type: "hottest",
-    home: "https://store.steampowered.com",
   },
   "tencent": {
     name: "腾讯新闻",
@@ -462,15 +377,6 @@ export const originSources = {
       },
     },
   },
-  "freebuf": {
-    name: "Freebuf",
-    column: "china",
-    title: "网络安全",
-    color: "green",
-    type: "hottest",
-    home: "https://www.freebuf.com/",
-  },
-
   "qqvideo": {
     name: "腾讯视频",
     column: "china",
@@ -499,6 +405,20 @@ export const originSources = {
         home: "https://www.iqiyi.com",
       },
     },
+  },
+  "52pojie": {
+    name: "吾爱破解",
+    column: "tech",
+    color: "red",
+    type: "hottest",
+    home: "https://www.52pojie.cn/",
+  },
+  "kuake5": {
+    name: "夸克网盘",
+    column: "tech",
+    color: "blue",
+    type: "hottest",
+    home: "https://kuake5.com/",
   },
 } as const satisfies Record<string, OriginSource>
 
