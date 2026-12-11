@@ -1,9 +1,11 @@
 import { sources } from "./sources"
 import { typeSafeObjectEntries, typeSafeObjectFromEntries } from "./type.util"
-import { updatedSourceIds as _updatedSourceIds } from "./updated-sources"
 import type { ColumnID, HiddenColumnID, Metadata, SourceID } from "./types"
 
 export const columns = {
+  all: {
+    zh: "全部",
+  },
   news: {
     zh: "新闻",
   },
@@ -16,55 +18,36 @@ export const columns = {
   focus: {
     zh: "关注",
   },
-  realtime: {
-    zh: "实时",
-  },
-  hottest: {
-    zh: "最热",
-  },
-  updated: {
-    zh: "更新",
-  },
 } as const
 
-const updatedSourceIds = [..._updatedSourceIds] as SourceID[]
+/**
+ * 导航栏显示的栏目及顺序：全部 → 新闻 → 资源 → 影视
+ */
+export const navColumnIds = ["all", "news", "resource", "video"] as const satisfies Partial<ColumnID>[]
 
-export const fixedColumnIds = ["focus", "news", "resource", "video", "hottest", "realtime", "updated"] as const satisfies Partial<ColumnID>[]
+/**
+ * data 结构与路由校验使用的栏目集合。
+ * all 为默认落地栏目；focus 保留用于星标收藏与本地/云端同步，不再显示在导航栏。
+ */
+export const fixedColumnIds = ["all", "news", "resource", "video", "focus"] as const satisfies Partial<ColumnID>[]
 export const hiddenColumns = Object.keys(columns).filter(id => !fixedColumnIds.includes(id as any)) as HiddenColumnID[]
-
-function getSortedSourceIds(type: "hottest" | "realtime") {
-  return typeSafeObjectEntries(sources)
-    .filter(([, v]) => v.type === type && !v.redirect)
-    .map(([k]) => k)
-    .sort((m, n) => m.localeCompare(n))
-}
 
 export const metadata: Metadata = typeSafeObjectFromEntries(typeSafeObjectEntries(columns).map(([k, v]) => {
   switch (k) {
+    case "all":
+      return [k, {
+        name: v.zh,
+        sources: typeSafeObjectEntries(sources).filter(([, s]) => !s.redirect).map(([id]) => id),
+      }]
     case "focus":
       return [k, {
         name: v.zh,
         sources: [] as SourceID[],
       }]
-    case "hottest":
-      return [k, {
-        name: v.zh,
-        sources: getSortedSourceIds("hottest"),
-      }]
-    case "realtime":
-      return [k, {
-        name: v.zh,
-        sources: getSortedSourceIds("realtime"),
-      }]
-    case "updated":
-      return [k, {
-        name: v.zh,
-        sources: updatedSourceIds.filter(id => sources[id] && !sources[id].redirect),
-      }]
     default:
       return [k, {
         name: v.zh,
-        sources: typeSafeObjectEntries(sources).filter(([, v]) => v.column === k && !v.redirect).map(([k]) => k),
+        sources: typeSafeObjectEntries(sources).filter(([, s]) => s.column === k && !s.redirect).map(([id]) => id),
       }]
   }
 }))
