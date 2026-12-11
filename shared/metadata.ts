@@ -4,20 +4,14 @@ import { updatedSourceIds as _updatedSourceIds } from "./updated-sources"
 import type { ColumnID, HiddenColumnID, Metadata, SourceID } from "./types"
 
 export const columns = {
-  china: {
-    zh: "国内",
+  news: {
+    zh: "新闻",
   },
-  world: {
-    zh: "国际",
+  resource: {
+    zh: "资源",
   },
-  tech: {
-    zh: "科技",
-  },
-  finance: {
-    zh: "财经",
-  },
-  sports: {
-    zh: "体育",
+  video: {
+    zh: "影视",
   },
   focus: {
     zh: "关注",
@@ -35,7 +29,7 @@ export const columns = {
 
 const updatedSourceIds = [..._updatedSourceIds] as SourceID[]
 
-export const fixedColumnIds = ["focus", "hottest", "realtime", "updated"] as const satisfies Partial<ColumnID>[]
+export const fixedColumnIds = ["focus", "news", "resource", "video", "hottest", "realtime", "updated"] as const satisfies Partial<ColumnID>[]
 export const hiddenColumns = Object.keys(columns).filter(id => !fixedColumnIds.includes(id as any)) as HiddenColumnID[]
 
 function getSortedSourceIds(type: "hottest" | "realtime") {
