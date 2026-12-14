@@ -20,7 +20,7 @@ export const originSources = {
     sub: {
       share: {
         title: "最新分享",
-        column: "resource",
+        column: "forum",
         type: "hottest",
       },
     },
@@ -53,7 +53,7 @@ export const originSources = {
   "coolapk": {
     name: "酷安",
     type: "hottest",
-    column: "resource",
+    column: "forum",
     color: "green",
     title: "今日最热",
     home: "https://coolapk.com",
@@ -106,7 +106,7 @@ export const originSources = {
   "hupu": {
     name: "虎扑",
     home: "https://hupu.com",
-    column: "domestic",
+    column: "forum",
     color: "red",
     sub: {
       main: {
@@ -285,7 +285,7 @@ export const originSources = {
   },
   "linuxdo": {
     name: "LINUX DO",
-    column: "resource",
+    column: "forum",
     color: "slate",
     home: "https://linux.do/",
     sub: {
@@ -384,7 +384,7 @@ export const originSources = {
   },
   "wuaipoji": {
     name: "吾爱破解",
-    column: "resource",
+    column: "forum",
     color: "red",
     type: "hottest",
     home: "https://www.52pojie.cn/",
@@ -464,6 +464,14 @@ export const originSources = {
     home: "https://www.xiaohongshu.com/",
     type: "hottest",
     desc: "发现",
+  },
+  "right": {
+    name: "恩山论坛",
+    column: "forum",
+    color: "red",
+    home: "https://www.right.com.cn/",
+    type: "hottest",
+    desc: "恩山无线论坛",
   },
 } as const satisfies Record<string, OriginSource>
 

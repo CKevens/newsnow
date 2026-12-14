@@ -21,21 +21,24 @@ export const columns = {
   video: {
     zh: "影视",
   },
+  forum: {
+    zh: "论坛",
+  },
   focus: {
     zh: "关注",
   },
 } as const
 
 /**
- * 导航栏显示的栏目及顺序：全部 → 国内 → 国际 → 财经 → 资源 → 影视
+ * 导航栏显示的栏目及顺序：全部 → 国内 → 国际 → 财经 → 资源 → 影视 → 论坛
  */
-export const navColumnIds = ["all", "domestic", "international", "finance", "resource", "video"] as const satisfies Partial<ColumnID>[]
+export const navColumnIds = ["all", "domestic", "international", "finance", "resource", "video", "forum"] as const satisfies Partial<ColumnID>[]
 
 /**
  * data 结构与路由校验使用的栏目集合。
  * all 为默认落地栏目；focus 保留用于星标收藏与本地/云端同步，不再显示在导航栏。
  */
-export const fixedColumnIds = ["all", "domestic", "international", "finance", "resource", "video", "focus"] as const satisfies Partial<ColumnID>[]
+export const fixedColumnIds = ["all", "domestic", "international", "finance", "resource", "video", "forum", "focus"] as const satisfies Partial<ColumnID>[]
 export const hiddenColumns = Object.keys(columns).filter(id => !fixedColumnIds.includes(id as any)) as HiddenColumnID[]
 
 /**
