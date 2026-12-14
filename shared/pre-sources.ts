@@ -28,7 +28,7 @@ export const originSources = {
   "zhihu": {
     name: "知乎",
     type: "hottest",
-    column: "news",
+    column: "domestic",
     color: "blue",
     home: "https://www.zhihu.com",
   },
@@ -36,7 +36,7 @@ export const originSources = {
     name: "微博",
     title: "实时热搜",
     type: "hottest",
-    column: "news",
+    column: "domestic",
     color: "red",
     interval: Time.Realtime,
     home: "https://weibo.com",
@@ -45,7 +45,7 @@ export const originSources = {
     name: "联合早报",
     interval: Time.Common,
     type: "realtime",
-    column: "news",
+    column: "international",
     color: "red",
     desc: "来自第三方网站: 早晨报",
     home: "https://www.zaobao.com",
@@ -61,7 +61,7 @@ export const originSources = {
   "wallstreetcn": {
     name: "华尔街见闻",
     color: "blue",
-    column: "news",
+    column: "finance",
     home: "https://wallstreetcn.com/",
     sub: {
       quick: {
@@ -85,7 +85,7 @@ export const originSources = {
     type: "realtime",
     color: "blue",
     home: "https://36kr.com",
-    column: "news",
+    column: "finance",
     disable: "cf",
     sub: {
       quick: {
@@ -107,7 +107,7 @@ export const originSources = {
   "hupu": {
     name: "虎扑",
     home: "https://hupu.com",
-    column: "news",
+    column: "domestic",
     title: "主干道热帖",
     type: "hottest",
     color: "red",
@@ -116,14 +116,14 @@ export const originSources = {
     name: "懂球帝",
     title: "头条",
     type: "realtime",
-    column: "news",
+    column: "domestic",
     color: "green",
     home: "https://www.dongqiudi.com",
   },
   "aihot": {
     name: "AIHOT",
     type: "realtime",
-    column: "news",
+    column: "domestic",
     color: "blue",
     interval: Time.Fast,
     home: "https://aihot.news/all",
@@ -131,7 +131,7 @@ export const originSources = {
   "tieba": {
     name: "百度贴吧",
     title: "热议",
-    column: "news",
+    column: "domestic",
     type: "hottest",
     color: "blue",
     home: "https://tieba.baidu.com",
@@ -139,14 +139,14 @@ export const originSources = {
   "toutiao": {
     name: "今日头条",
     type: "hottest",
-    column: "news",
+    column: "domestic",
     color: "red",
     home: "https://www.toutiao.com",
   },
   "ithome": {
     name: "IT之家",
     color: "red",
-    column: "news",
+    column: "domestic",
     type: "realtime",
     home: "https://www.ithome.com",
   },
@@ -154,7 +154,7 @@ export const originSources = {
     name: "澎湃新闻",
     interval: Time.Common,
     type: "hottest",
-    column: "news",
+    column: "domestic",
     title: "热榜",
     color: "gray",
     home: "https://www.thepaper.cn",
@@ -162,20 +162,20 @@ export const originSources = {
   "sputniknewscn": {
     name: "卫星通讯社",
     color: "orange",
-    column: "news",
+    column: "international",
     home: "https://sputniknews.cn",
   },
   "cankaoxiaoxi": {
     name: "参考消息",
     color: "red",
-    column: "news",
+    column: "international",
     interval: Time.Common,
     home: "https://china.cankaoxiaoxi.com",
   },
   "cls": {
     name: "财联社",
     color: "red",
-    column: "news",
+    column: "finance",
     home: "https://www.cls.cn",
     sub: {
       telegraph: {
@@ -196,7 +196,7 @@ export const originSources = {
     name: "格隆汇",
     color: "blue",
     title: "事件",
-    column: "news",
+    column: "finance",
     type: "realtime",
     interval: Time.Realtime,
     home: "https://www.gelonghui.com",
@@ -205,7 +205,7 @@ export const originSources = {
     name: "法布财经",
     color: "emerald",
     home: "https://www.fastbull.cn",
-    column: "news",
+    column: "finance",
     sub: {
       express: {
         title: "快讯",
@@ -221,7 +221,7 @@ export const originSources = {
   "solidot": {
     name: "Solidot",
     color: "teal",
-    column: "news",
+    column: "international",
     home: "https://solidot.org",
     interval: Time.Slow,
   },
@@ -248,7 +248,7 @@ export const originSources = {
   },
   "kaopu": {
     name: "靠谱新闻",
-    column: "news",
+    column: "international",
     color: "gray",
     interval: Time.Common,
     desc: "不一定靠谱，多看多思考",
@@ -256,14 +256,14 @@ export const originSources = {
   },
   "jin10": {
     name: "金十数据",
-    column: "news",
+    column: "finance",
     color: "blue",
     type: "realtime",
     home: "https://www.jin10.com",
   },
   "baidu": {
     name: "百度热搜",
-    column: "news",
+    column: "domestic",
     color: "blue",
     type: "hottest",
     home: "https://www.baidu.com",
@@ -273,7 +273,6 @@ export const originSources = {
     column: "resource",
     color: "slate",
     home: "https://linux.do/",
-    disable: true,
     sub: {
       latest: {
         title: "最新",
@@ -318,7 +317,7 @@ export const originSources = {
   },
   "ifeng": {
     name: "凤凰网",
-    column: "news",
+    column: "domestic",
     color: "red",
     type: "hottest",
     title: "热点资讯",
@@ -334,7 +333,7 @@ export const originSources = {
   },
   "tencent": {
     name: "腾讯新闻",
-    column: "news",
+    column: "domestic",
     color: "blue",
     home: "https://news.qq.com",
     sub: {
@@ -384,7 +383,7 @@ export const originSources = {
   },
   "kuake5": {
     name: "夸克网盘",
-    column: "resource",
+    column: "video",
     color: "blue",
     type: "hottest",
     home: "https://kuake5.com/",
