@@ -108,9 +108,17 @@ export const originSources = {
     name: "虎扑",
     home: "https://hupu.com",
     column: "domestic",
-    title: "主干道热帖",
-    type: "hottest",
     color: "red",
+    sub: {
+      main: {
+        title: "主干道热帖",
+        type: "hottest",
+      },
+      gambia: {
+        title: "步行街热帖",
+        type: "hottest",
+      },
+    },
   },
   "dongqiudi": {
     name: "懂球帝",
@@ -235,6 +243,14 @@ export const originSources = {
         title: "Today",
         type: "hottest",
       },
+      "trending-weekly": {
+        title: "本周",
+        type: "hottest",
+      },
+      "trending-monthly": {
+        title: "本月",
+        type: "hottest",
+      },
     },
   },
   "kuaishou": {
@@ -300,13 +316,6 @@ export const originSources = {
     type: "hottest",
     home: "https://www.smzdm.com",
     disable: true,
-  },
-  "sspai": {
-    name: "少数派",
-    column: "resource",
-    color: "red",
-    type: "hottest",
-    home: "https://sspai.com",
   },
   "juejin": {
     name: "稀土掘金",
@@ -401,6 +410,61 @@ export const originSources = {
     color: "indigo",
     title: "精选",
     home: "https://hellogithub.com/",
+  },
+  "huxiu": {
+    name: "虎嗅",
+    column: "finance",
+    color: "red",
+    home: "https://www.huxiu.com/article/",
+    type: "hottest",
+    desc: "虎嗅网精选商业资讯",
+  },
+  "qbitai": {
+    name: "量子位",
+    column: "domestic",
+    color: "blue",
+    home: "https://www.qbitai.com/",
+    type: "realtime",
+    desc: "AI 科技资讯",
+  },
+  "appinn": {
+    name: "小众软件",
+    column: "resource",
+    color: "green",
+    home: "https://www.appinn.com/",
+    type: "realtime",
+    desc: "发现好软件",
+  },
+  "tonghuashun": {
+    name: "同花顺",
+    column: "finance",
+    color: "red",
+    home: "https://www.10jqka.com.cn/",
+    type: "realtime",
+    desc: "财经资讯",
+  },
+  "netease": {
+    name: "网易新闻",
+    column: "domestic",
+    color: "red",
+    home: "https://news.163.com/",
+    type: "realtime",
+  },
+  "xueqiu": {
+    name: "雪球",
+    column: "finance",
+    color: "blue",
+    home: "https://xueqiu.com/",
+    type: "hottest",
+    desc: "热门话题",
+  },
+  "xiaohongshu": {
+    name: "小红书",
+    column: "domestic",
+    color: "red",
+    home: "https://www.xiaohongshu.com/",
+    type: "hottest",
+    desc: "发现",
   },
 } as const satisfies Record<string, OriginSource>
 
