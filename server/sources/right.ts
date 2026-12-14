@@ -36,15 +36,21 @@ const parseHome = (html: string): NewsItem[] => {
   return [...new Map(news.map(n => [n.url, n])).values()]
 }
 
+const HEADERS = {
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+  "Referer": BASE,
+}
+
 export default defineSource(async () => {
   // 主接口偶发 520（站点源站不稳定），失败则降级到论坛首页
   try {
-    const html = await myFetch<string>(`${BASE}forum.php?mod=guide&view=hot`)
+    const html = await myFetch<string>(`${BASE}forum.php?mod=guide&view=hot`, { headers: HEADERS })
     const items = parseHot(html)
     if (items.length) return items
   } catch {
     // fall through
   }
-  const homeHtml = await myFetch<string>(BASE)
+  const homeHtml = await myFetch<string>(BASE, { headers: HEADERS })
   return parseHome(homeHtml)
 })
