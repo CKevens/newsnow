@@ -1,6 +1,6 @@
 import { sources } from "./sources"
 import { typeSafeObjectEntries, typeSafeObjectFromEntries } from "./type.util"
-import type { ColumnID, HiddenColumnID, Metadata, SourceID } from "./types"
+import type { ColumnID, HiddenColumnID, Metadata, Source, SourceID } from "./types"
 
 export const columns = {
   all: {
@@ -38,12 +38,22 @@ export const navColumnIds = ["all", "domestic", "international", "finance", "res
 export const fixedColumnIds = ["all", "domestic", "international", "finance", "resource", "video", "focus"] as const satisfies Partial<ColumnID>[]
 export const hiddenColumns = Object.keys(columns).filter(id => !fixedColumnIds.includes(id as any)) as HiddenColumnID[]
 
+/**
+ * 按更新频率排序：interval 越小（更新越快）排在板块越靠前。
+ * 过滤掉 redirect 源；interval 相同时保持 sources 原始相对顺序（稳定排序）。
+ */
+const sortByInterval = (entries: [SourceID, Source][]): SourceID[] =>
+  entries
+    .filter(([, s]) => !s.redirect)
+    .sort((a, b) => a[1].interval - b[1].interval)
+    .map(([id]) => id)
+
 export const metadata: Metadata = typeSafeObjectFromEntries(typeSafeObjectEntries(columns).map(([k, v]) => {
   switch (k) {
     case "all":
       return [k, {
         name: v.zh,
-        sources: typeSafeObjectEntries(sources).filter(([, s]) => !s.redirect).map(([id]) => id),
+        sources: sortByInterval(typeSafeObjectEntries(sources)),
       }]
     case "focus":
       return [k, {
@@ -53,7 +63,7 @@ export const metadata: Metadata = typeSafeObjectFromEntries(typeSafeObjectEntrie
     default:
       return [k, {
         name: v.zh,
-        sources: typeSafeObjectEntries(sources).filter(([, s]) => s.column === k && !s.redirect).map(([id]) => id),
+        sources: sortByInterval(typeSafeObjectEntries(sources).filter(([, s]) => s.column === k)),
       }]
   }
 }))
