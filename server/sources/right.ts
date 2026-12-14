@@ -1,12 +1,9 @@
 import type { NewsItem } from "@shared/types"
 
-const TR = "https://www-right-com-cn.translate.goog/forum/forum.php?mod=guide&view=hot&_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en"
 const urls = [
-  "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Flinux.do%2Flatest.rss",
   "https://api.feedly.com/v3/streams/contents?streamId=feed%2Fhttps%3A%2F%2Flinux.do%2Flatest.rss&count=20",
-  "https://r.jina.ai/https://linux.do/latest.rss",
-  "https://r.jina.ai/https://linux.do/latest.rss?x=2",
-  TR,
+  "https://api.feedly.com/v3/streams/contents?streamId=feed%2Fhttps%3A%2F%2Flinux.do%2Fhot.rss&count=20",
+  "https://api.feedly.com/v3/streams/contents?streamId=feed%2Fhttps%3A%2F%2Flinux.do%2Ftop.rss%3Fperiod%3Ddaily&count=20",
 ]
 
 export default defineSource(async () => {
@@ -15,9 +12,17 @@ export default defineSource(async () => {
     try {
       const t = await myFetch<string>(url, { responseType: "text", timeout: 12000 })
       const txt = typeof t === "string" ? t : String(t)
-      out.push({ id: url, title: `OK LEN=${txt.length} item=${(txt.match(/<item/g) || []).length} xst=${(txt.match(/class="xst"/g) || []).length} PREFIX=${txt.slice(0, 85).replace(/\n/g, " ")}`, url })
+      let n = 0
+      let sample = ""
+      try {
+        const d = JSON.parse(txt)
+        n = (d.items || []).length
+        const it = (d.items || [])[0] || {}
+        sample = `KEYS=${Object.keys(it).join(",")} TITLE=${it.title} ALT=${(it.alternate || [{}])[0].href} ORIGIN=${it.originId || it.id} PUB=${it.published}`
+      } catch { sample = "not json" }
+      out.push({ id: url, title: `OK LEN=${txt.length} ITEMS=${n} ${sample.slice(0, 240)}`, url })
     } catch (e: any) {
-      out.push({ id: url, title: `ERR ${String(e.message || e).slice(0, 160)}`, url })
+      out.push({ id: url, title: `ERR ${String(e.message || e).slice(0, 130)}`, url })
     }
   }
   return out
