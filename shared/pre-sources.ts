@@ -86,7 +86,6 @@ export const originSources = {
     color: "blue",
     home: "https://36kr.com",
     column: "finance",
-    disable: "cf",
     sub: {
       quick: {
         title: "快讯",
