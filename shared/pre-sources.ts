@@ -291,8 +291,8 @@ export const originSources = {
     name: "果核剥壳",
     column: "resource",
     color: "yellow",
-    home: "https://www.ghxi.com/",
-    disable: true,
+    home: "https://www.ghxi.com/category/all",
+    title: "最新",
   },
   "smzdm": {
     name: "什么值得买",
@@ -388,6 +388,20 @@ export const originSources = {
     color: "blue",
     type: "hottest",
     home: "https://kuake5.com/",
+  },
+  "down423": {
+    name: "423Down",
+    column: "resource",
+    color: "sky",
+    title: "最新软件",
+    home: "https://www.423down.com/",
+  },
+  "hellogithub": {
+    name: "HelloGitHub",
+    column: "resource",
+    color: "indigo",
+    title: "精选",
+    home: "https://hellogithub.com/",
   },
 } as const satisfies Record<string, OriginSource>
 
