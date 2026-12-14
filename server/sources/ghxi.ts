@@ -1,60 +1,36 @@
 import * as cheerio from "cheerio"
 import type { NewsItem } from "@shared/types"
 
-const relativeTimeToDate = function (timeStr: string) {
-  const units = {
-    秒: 1000,
-    分钟: 60 * 1000,
-    小时: 60 * 60 * 1000,
-    天: 24 * 60 * 60 * 1000,
-    周: 7 * 24 * 60 * 60 * 1000,
-    月: 30 * 24 * 60 * 60 * 1000,
-    年: 365 * 24 * 60 * 60 * 1000,
-  }
-
-  const match = timeStr.match(/^(\d+)\s*([秒天周月年]|分钟|小时)/)
-  if (!match) {
-    return ""
-  }
-
-  const num = Number.parseInt(match[1])
-  const unit = match[2] as keyof typeof units
-  const msAgo = num * units[unit]
-
-  return new Date(Date.now() - msAgo).valueOf()
-}
-
-const source = defineSource(async () => {
-  const html: any = await myFetch("https://www.ghxi.com/category/all")
+// 果核剥壳 —— 最新（https://www.ghxi.com/category/all）
+// 站点已改版为 article-item 结构，旧 sec-panel/post-loop 选择器失效，2026-12 更新。
+export default defineSource(async () => {
+  const html: string = await myFetch("https://www.ghxi.com/category/all")
   const $ = cheerio.load(html)
   const news: NewsItem[] = []
-  $(".sec-panel .sec-panel-body .post-loop li").each((_, elem) => {
-    let summary_title = $(elem).find(".item-content .item-title").text()
-    if (summary_title) {
-      summary_title = summary_title.trim()
-      summary_title = summary_title.replaceAll("'", "''")
-    }
-    let summary_description = $(elem).find(".item-content .item-excerpt").text()
-    if (summary_description) {
-      summary_description = summary_description.trim()
-      summary_description = summary_description.replaceAll("'", "''")
-    }
-    const date = $(elem).find(".item-content .date").text()
-    const url = $(elem).find(".item-content .item-title a").attr("href")
-    if (url) {
-      news.push({
-        id: url,
-        url,
-        title: summary_title,
-        extra: {
-          hover: summary_description,
-          date: relativeTimeToDate(date),
-        },
-      })
-    }
+
+  $(".article-item").each((_, el) => {
+    const node = $(el)
+    const titleNode = node.find(".article-item__title a")
+    const title = titleNode.text().trim()
+    const href = titleNode.attr("href") || ""
+    if (!title || !href) return
+
+    const date = node.find(".article-item__date").text().trim()
+    const excerpt = node.find(".article-item__excerpt").text().trim()
+    const url = href.startsWith("http") ? href : `https://www.ghxi.com/${href.replace(/^\//, "")}`
+
+    const pubDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date).valueOf() : undefined
+
+    news.push({
+      id: url,
+      url,
+      title,
+      pubDate,
+      extra: {
+        hover: excerpt || undefined,
+      },
+    })
   })
 
   return news
 })
-
-export default source
