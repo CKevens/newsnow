@@ -1,27 +1,48 @@
-import * as cheerio from "cheerio"
 import type { NewsItem } from "@shared/types"
 
-// 雪球热门话题：先访问首页取得 cookie，再调用热帖 API（雪球 API 需 xq_a_token cookie）
+// 雪球热门股票：原 statuses/hot/list.json 需要登录态（400016），
+// 改用 stock.xueqiu.com 热门股票接口，只需匿名 cookie（xq_a_token，首页即可下发）。
+// cookie 处理沿用项目内 douyin.ts 的 $fetch.raw(...).headers.getSetCookie() 范式。
+interface HotStock {
+  name?: string
+  symbol?: string
+  percent?: number
+  current?: number
+  chg?: number
+}
 interface HotRes {
-  items?: {
-    id: string
-    title: string
-    description?: string
-    created_at?: number
-  }[]
+  error_code?: number
+  data?: { items?: HotStock[] }
 }
 
 export default defineSource(async () => {
-  // 触发 cookie 下发
-  await myFetch("https://xueqiu.com/", { responseType: "text" }).catch(() => null)
-  const res = await myFetch<HotRes>("https://xueqiu.com/statuses/hot/list.json?count=20", {
-    headers: { Referer: "https://xueqiu.com/" },
+  // 1) 访问首页获取匿名 cookie
+  let cookies: string[] = []
+  try {
+    cookies = (await $fetch.raw("https://www.xueqiu.com/")).headers.getSetCookie()
+  } catch {
+    // ignore
+  }
+
+  // 2) 带 cookie 请求热门股票接口
+  const res = await myFetch<HotRes>("https://stock.xueqiu.com/v5/stock/hot_stock/list.json?size=20&_type=10&type=10", {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+      "Referer": "https://www.xueqiu.com/",
+      "Accept": "application/json",
+      cookie: cookies.join("; "),
+    },
   })
-  return (res.items ?? [])
-    .filter(item => item.title)
-    .map<NewsItem>(item => ({
-      id: item.id,
-      title: item.title,
-      url: `https://xueqiu.com/T!${item.id}`,
-    }))
+  const items = res.data?.items ?? []
+  return items
+    .filter(item => item.name && item.symbol)
+    .map<NewsItem>(item => {
+      const pct = typeof item.percent === "number" ? item.percent.toFixed(2) : "-"
+      const price = typeof item.current === "number" ? item.current.toFixed(2) : "-"
+      return {
+        id: item.symbol!,
+        title: `${item.name}（${item.symbol}） 现价 ${price}  涨跌 ${pct}%`,
+        url: `https://xueqiu.com/S/${item.symbol}`,
+      }
+    })
 })

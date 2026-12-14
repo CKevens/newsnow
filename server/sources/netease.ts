@@ -1,30 +1,35 @@
 import type { NewsItem } from "@shared/types"
 
-// 网易新闻客户端榜单 API（headline 头条频道）
+// 网易新闻热榜：旧接口 c.m.163.com/nc/article/headline/... 已废弃（只返回 2018 年的 1 条），
+// 改用 m.163.com 移动端的实时热榜接口，实测返回 100 条当日新闻。
 interface NeteaseItem {
   title?: string
-  docurl?: string
-  url?: string
-  url_3w?: string
   docid?: string
+  url?: string
+  publishTime?: string
+  source?: string
 }
-
 interface NeteaseRes {
-  T1348647853363?: NeteaseItem[]
+  code?: number
+  data?: { list?: NeteaseItem[] }
 }
 
 export default defineSource(async () => {
-  const res = await myFetch<NeteaseRes>("https://c.m.163.com/nc/article/headline/T1348647853363/0-20.html")
-  const list = res.T1348647853363 ?? []
+  const res = await myFetch<NeteaseRes>("https://m.163.com/fe/api/hot/news/flow", {
+    headers: { Referer: "https://m.163.com/" },
+  })
+  const list = res.data?.list ?? []
   return list
     .filter(item => item.title)
     .map<NewsItem>(item => {
-      let url = item.docurl || item.url_3w || item.url || ""
+      let url = item.url || ""
       if (url.startsWith("//")) url = `https:${url}`
       return {
         id: item.docid || url || item.title!,
         title: item.title!,
-        url: url || `https://news.163.com/`,
+        url: url || `https://m.163.com/`,
+        pubDate: item.publishTime ? new Date(item.publishTime.replace(/-/g, "/")).valueOf() : undefined,
+        extra: item.source ? { info: item.source } : undefined,
       }
     })
 })
