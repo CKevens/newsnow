@@ -1,26 +1,34 @@
 import type { NewsItem } from "@shared/types"
 
+// 36氪官方 RSS（www.36kr.com/feed）：原 newsflashes 页面在 CF 环境解析出 0 条、
+// hot-list/renqi 返回 403，改用官方 feed，实测返回 30 条当日文章。
+// Content-Type 为 application/rss+xml，用 responseType:"text" 拿原始文本，正则解析避免 cheerio 差异。
 const feed = defineSource(async () => {
-  const out: NewsItem[] = []
-  for (const url of ["https://www.36kr.com/newsflashes", "https://www.36kr.com/feed", "https://36kr.com/newsflashes"]) {
-    try {
-      const text = await myFetch<string>(url, {
-        headers: { "User-Agent": "Mozilla/5.0" },
-        responseType: "text",
-      })
-      const txt = typeof text === "string" ? text : String(text)
-      const nf = (txt.match(/newsflash-item/g) || []).length
-      const itm = (txt.match(/<item/g) || []).length
-      out.push({
-        id: url,
-        title: `${url} LEN=${txt.length} newsflash-item=${nf} <item>=${itm} PREFIX=${txt.slice(0, 80).replace(/\n/g, " ")}`,
-        url,
-      })
-    } catch (e: any) {
-      out.push({ id: url, title: `${url} ERROR=${String(e.message || e).slice(0, 80)}`, url })
-    }
+  const text = await myFetch<string>("https://www.36kr.com/feed", {
+    headers: { "User-Agent": "Mozilla/5.0" },
+    responseType: "text",
+  })
+  const xml = typeof text === "string" ? text : String(text)
+  const news: NewsItem[] = []
+  const blocks = xml.match(/<item[\s\S]*?<\/item>/g) ?? []
+  for (const block of blocks) {
+    const titleM = block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)
+    const linkM = block.match(/<link>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/)
+    const dateM = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)
+    if (!titleM || !linkM) continue
+    const title = titleM[1].trim()
+    let url = linkM[1].trim()
+    if (url.startsWith("//")) url = `https:${url}`
+    if (!title || !url) continue
+    const pub = dateM ? dateM[1].trim() : ""
+    news.push({
+      id: url,
+      title,
+      url,
+      pubDate: pub ? new Date(pub.replace(/-/g, "/")).valueOf() : undefined,
+    })
   }
-  return out
+  return news
 })
 
 export default defineSource({
