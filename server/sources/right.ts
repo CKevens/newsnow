@@ -1,56 +1,31 @@
-import * as cheerio from "cheerio"
 import type { NewsItem } from "@shared/types"
 
-const BASE = "https://www.right.com.cn/forum/"
-
-// 恩山无线论坛（Discuz）导读-最新热门
-// 主接口：guide&view=hot，标题链接为 tbody[id^=normalthread] 内的 a.xst[href^=thread-]
-// 顶部导航也有 thread- 链接但无 class="xst"，故用 xst 精确过滤
-const parseHot = (html: string): NewsItem[] => {
-  const $ = cheerio.load(html)
-  const news: NewsItem[] = []
-  $("a.xst[href^='thread-']").each((_, el) => {
-    const $a = $(el)
-    const title = $a.text().trim()
-    const href = $a.attr("href")
-    if (!title || !href) return
-    const url = href.startsWith("http") ? href : `${BASE}${href}`
-    news.push({ id: href, title, url })
-  })
-  return news
-}
-
-// 降级接口：论坛首页，帖子链接带 title 属性
-const parseHome = (html: string): NewsItem[] => {
-  const $ = cheerio.load(html)
-  const news: NewsItem[] = []
-  $("a[href^='thread-'][title]").each((_, el) => {
-    const $a = $(el)
-    const title = ($a.attr("title") || $a.text()).trim()
-    const href = $a.attr("href")
-    if (!title || !href) return
-    const url = href.startsWith("http") ? href : `${BASE}${href}`
-    news.push({ id: href, title, url })
-  })
-  // 去重（首页轮播 + 列表可能有重复链接）
-  return [...new Map(news.map(n => [n.url, n])).values()]
-}
-
-const HEADERS = {
-  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-  "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-  "Referer": BASE,
-}
+const urls = [
+  "https://r.jina.ai/https://www.36kr.com/feed",
+  "https://r.jina.ai/https://linux.do/latest.rss",
+  "https://r.jina.ai/https://www.right.com.cn/forum/forum.php?mod=guide&view=hot",
+  "https://api-hot.imsyy.top/36kr",
+  "https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.36kr.com%2Ffeed",
+  "https://api.allorigins.win/raw?url=https%3A%2F%2Flinux.do%2Flatest.rss",
+  "https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.right.com.cn%2Fforum%2Fforum.php%3Fmod%3Dguide%26view%3Dhot",
+  "https://rsshub.app/36kr/newsflashes",
+  "https://rsshub.rssforever.com/36kr/newsflashes",
+  "https://api.vvhan.com/api/hotlist/36kr",
+  "https://www.36kr.com/feed",
+  "https://linux.do/latest.rss",
+  "https://www.right.com.cn/forum/forum.php?mod=guide&view=hot",
+]
 
 export default defineSource(async () => {
-  // 主接口偶发 520（站点源站不稳定），失败则降级到论坛首页
-  try {
-    const html = await myFetch<string>(`${BASE}forum.php?mod=guide&view=hot`, { headers: HEADERS })
-    const items = parseHot(html)
-    if (items.length) return items
-  } catch {
-    // fall through
+  const out: NewsItem[] = []
+  for (const url of urls) {
+    try {
+      const t = await myFetch<string>(url, { responseType: "text", timeout: 12000 })
+      const txt = typeof t === "string" ? t : String(t)
+      out.push({ id: url, title: `OK LEN=${txt.length} PREFIX=${txt.slice(0, 60).replace(/\n/g, " ")}`, url })
+    } catch (e: any) {
+      out.push({ id: url, title: `ERR ${String(e.message || e).slice(0, 90)}`, url })
+    }
   }
-  const homeHtml = await myFetch<string>(BASE, { headers: HEADERS })
-  return parseHome(homeHtml)
+  return out
 })
