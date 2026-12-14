@@ -1,58 +1,7 @@
-interface Res {
-  topic_list: {
-    can_create_topic: boolean
-    more_topics_url: string
-    per_page: number
-    top_tags: string[]
-    topics: {
-      id: number
-      title: string
-      fancy_title: string
-      posts_count: number
-      reply_count: number
-      highest_post_number: number
-      image_url: null | string
-      created_at: Date
-      last_posted_at: Date
-      bumped: boolean
-      bumped_at: Date
-      unseen: boolean
-      pinned: boolean
-      excerpt?: string
-      visible: boolean
-      closed: boolean
-      archived: boolean
-      like_count: number
-      has_summary: boolean
-      last_poster_username: string
-      category_id: number
-      pinned_globally: boolean
-    }[]
-  }
-}
-
-const hot = defineSource(async () => {
-  const res = await myFetch<Res>("https://linux.do/top/daily.json")
-  return res.topic_list.topics
-    .filter(k => k.visible && !k.archived && !k.pinned)
-    .map(k => ({
-      id: k.id,
-      title: k.title,
-      url: `https://linux.do/t/topic/${k.id}`,
-    }))
-})
-
-const latest = defineSource(async () => {
-  const res = await myFetch<Res>("https://linux.do/latest.json?order=created")
-  return res.topic_list.topics
-    .filter(k => k.visible && !k.archived && !k.pinned)
-    .map(k => ({
-      id: k.id,
-      title: k.title,
-      pubDate: new Date(k.created_at).valueOf(),
-      url: `https://linux.do/t/topic/${k.id}`,
-    }))
-})
+// LINUX DO 基于 Discourse 构建，其 JSON API 对 Cloudflare 出口 IP 返回 403，
+// 改用 Discourse 原生 RSS 订阅端点（通常不受同样的 WAF 限制）。
+const latest = defineRSSSource("https://linux.do/latest.rss")
+const hot = defineRSSSource("https://linux.do/top/daily.rss")
 
 export default defineSource({
   "linuxdo": latest,
