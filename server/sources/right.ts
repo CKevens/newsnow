@@ -1,19 +1,18 @@
 import type { NewsItem } from "@shared/types"
 
 const urls = [
-  "https://r.jina.ai/https://www.36kr.com/feed",
-  "https://r.jina.ai/https://linux.do/latest.rss",
-  "https://r.jina.ai/https://www.right.com.cn/forum/forum.php?mod=guide&view=hot",
-  "https://api-hot.imsyy.top/36kr",
-  "https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.36kr.com%2Ffeed",
-  "https://api.allorigins.win/raw?url=https%3A%2F%2Flinux.do%2Flatest.rss",
-  "https://api.allorigins.win/raw?url=https%3A%2F%2Fwww.right.com.cn%2Fforum%2Fforum.php%3Fmod%3Dguide%26view%3Dhot",
-  "https://rsshub.app/36kr/newsflashes",
   "https://rsshub.rssforever.com/36kr/newsflashes",
-  "https://api.vvhan.com/api/hotlist/36kr",
-  "https://www.36kr.com/feed",
-  "https://linux.do/latest.rss",
-  "https://www.right.com.cn/forum/forum.php?mod=guide&view=hot",
+  "https://rsshub.rssforever.com/36kr/hot-list",
+  "https://feeder.co/discover/2810a5a36d/linux-do-latest",
+  "https://www.right.com.cn/forum/forum.php?mod=rss&auth=0",
+  "https://www.right.com.cn/forum/forum.php?mod=rss&auth=0&fid=2",
+  "https://www.right.com.cn/forum/forum.php?mod=guide&view=hot&mobile=2",
+  "https://www-right-com-cn.translate.goog/forum/forum.php?mod=guide&view=hot&_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en",
+  "https://linux-do-translate.goog/latest.rss?_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en",
+  "https://api.codetabs.com/v1/proxy?quest=https://linux.do/latest.rss",
+  "https://r.jina.ai/http://www.right.com.cn/forum/forum.php?mod=guide&view=hot",
+  "https://rss.shab.fun/linuxdo/latest",
+  "https://rsshub.ktsee.com/36kr/newsflashes",
 ]
 
 export default defineSource(async () => {
@@ -22,9 +21,11 @@ export default defineSource(async () => {
     try {
       const t = await myFetch<string>(url, { responseType: "text", timeout: 12000 })
       const txt = typeof t === "string" ? t : String(t)
-      out.push({ id: url, title: `OK LEN=${txt.length} PREFIX=${txt.slice(0, 60).replace(/\n/g, " ")}`, url })
+      const items = (txt.match(/<item/g) || []).length
+      const xst = (txt.match(/class="xst"/g) || []).length
+      out.push({ id: url, title: `OK LEN=${txt.length} item=${items} xst=${xst} PREFIX=${txt.slice(0, 70).replace(/\n/g, " ")}`, url })
     } catch (e: any) {
-      out.push({ id: url, title: `ERR ${String(e.message || e).slice(0, 90)}`, url })
+      out.push({ id: url, title: `ERR ${String(e.message || e).slice(0, 100)}`, url })
     }
   }
   return out
