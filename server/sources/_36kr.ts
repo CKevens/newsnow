@@ -1,38 +1,36 @@
+// 36氪：直连 www.36kr.com / 36kr.com 在 Cloudflare 出口会被 challenge（返回约 14KB 机器人页面），
+// 沙箱可正常访问但线上不可。改用项目内置 RSSHub 实例 rsshub.rssforever.com 的 JSON 输出，
+// 由其服务端抓取 36氪，CF 出口可达且稳定。
 import type { NewsItem } from "@shared/types"
 
-// 36氪官方 RSS（www.36kr.com/feed）：原 newsflashes 页面在 CF 环境解析出 0 条、
-// hot-list/renqi 返回 403，改用官方 feed，实测返回 30 条当日文章。
-// Content-Type 为 application/rss+xml，用 responseType:"text" 拿原始文本，正则解析避免 cheerio 差异。
-const feed = defineSource(async () => {
-  const text = await myFetch<string>("https://www.36kr.com/feed", {
-    headers: { "User-Agent": "Mozilla/5.0" },
-    responseType: "text",
-  })
-  const xml = typeof text === "string" ? text : String(text)
-  const news: NewsItem[] = []
-  const blocks = xml.match(/<item[\s\S]*?<\/item>/g) ?? []
-  for (const block of blocks) {
-    const titleM = block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)
-    const linkM = block.match(/<link>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/)
-    const dateM = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)
-    if (!titleM || !linkM) continue
-    const title = titleM[1].trim()
-    let url = linkM[1].trim()
-    if (url.startsWith("//")) url = `https:${url}`
-    if (!title || !url) continue
-    const pub = dateM ? dateM[1].trim() : ""
-    news.push({
-      id: url,
-      title,
-      url,
-      pubDate: pub ? new Date(pub.replace(/-/g, "/")).valueOf() : undefined,
-    })
-  }
-  return news
-})
+interface RSSHubItem {
+  id?: string
+  url?: string
+  title?: string
+  date_published?: string
+}
+interface RSSHubRes {
+  items?: RSSHubItem[]
+}
+
+const fetchRoute = async (route: string): Promise<NewsItem[]> => {
+  const res = await myFetch<RSSHubRes>(`https://rsshub.rssforever.com/${route}?format=json`)
+  return (res.items ?? [])
+    .filter(i => i.title && i.url)
+    .map<NewsItem>(i => ({
+      id: i.id || i.url!,
+      title: i.title!,
+      url: i.url!,
+      pubDate: i.date_published ? new Date(i.date_published).valueOf() : undefined,
+    }))
+}
+
+// 快讯：官方 newsflashes 流（20 条）；人气榜：官方 hot-list（8 条）
+const quick = defineSource(async () => fetchRoute("36kr/newsflashes"))
+const renqi = defineSource(async () => fetchRoute("36kr/hot-list"))
 
 export default defineSource({
-  "36kr": feed,
-  "36kr-quick": feed,
-  "36kr-renqi": feed,
+  "36kr": quick,
+  "36kr-quick": quick,
+  "36kr-renqi": renqi,
 })

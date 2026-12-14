@@ -1,42 +1,40 @@
-// LINUX DO 基于 Discourse 构建。其 API/RSS 端点对 Cloudflare 出口 IP 返回 403，
-// 这里尝试携带完整浏览器请求头（Accept / Referer / Accept-Language）绕过 WAF 的 UA 检查。
 import type { NewsItem } from "@shared/types"
 
-const headers = {
-  "Accept": "application/json, text/plain, */*",
-  "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-  "Referer": "https://linux.do/",
-  "Sec-Fetch-Mode": "cors",
-  "Sec-Fetch-Site": "same-origin",
+// LINUX DO（Discourse）对 Cloudflare 出口 IP 一律 403，直连 latest.json / latest.rss 均不可用。
+// 改用 Feedly 公开 streams API：Feedly 服务端已抓取并缓存 L 站的 RSS，
+// 返回标准 JSON（20 条，含 title / alternate[0].href / published），CF 出口实测稳定可达。
+interface FeedlyItem {
+  id?: string
+  title?: string
+  alternate?: { href?: string }[]
+  published?: number
+  summary?: { content?: string }
+}
+interface FeedlyRes {
+  items?: FeedlyItem[]
 }
 
-interface DiscourseRes {
-  topic_list: {
-    topics: {
-      id: number
-      title: string
-      created_at: string
-      visible: boolean
-      archived: boolean
-      pinned: boolean
-    }[]
-  }
-}
-
-const fetchTopics = async (url: string): Promise<NewsItem[]> => {
-  const res = await myFetch<DiscourseRes>(url, { headers })
-  return res.topic_list.topics
-    .filter(k => k.visible && !k.archived && !k.pinned)
-    .map(k => ({
-      id: k.id,
-      title: k.title,
-      pubDate: new Date(k.created_at).valueOf(),
-      url: `https://linux.do/t/topic/${k.id}`,
+const fetchStream = async (rss: string): Promise<NewsItem[]> => {
+  const streamId = `feed/${rss}`
+  const url = `https://api.feedly.com/v3/streams/contents?streamId=${encodeURIComponent(streamId)}&count=20`
+  const res = await myFetch<FeedlyRes>(url)
+  return (res.items ?? [])
+    .filter(i => i.title && i.alternate?.[0]?.href)
+    .map<NewsItem>(i => ({
+      id: i.id || i.alternate![0].href!,
+      title: i.title!,
+      url: i.alternate![0].href!,
+      pubDate: typeof i.published === "number" ? i.published : undefined,
     }))
 }
 
-const latest = defineSource(async () => fetchTopics("https://linux.do/latest.json?order=created"))
-const hot = defineSource(async () => fetchTopics("https://linux.do/top/daily.json"))
+const latest = defineSource(async () => fetchStream("https://linux.do/latest.rss"))
+// hot.rss 为热门话题；人气不足时降级到 top.rss?period=daily
+const hot = defineSource(async () => {
+  const items = await fetchStream("https://linux.do/hot.rss")
+  if (items.length) return items
+  return fetchStream("https://linux.do/top.rss?period=daily")
+})
 
 export default defineSource({
   "linuxdo": latest,

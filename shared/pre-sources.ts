@@ -455,7 +455,7 @@ export const originSources = {
     color: "blue",
     home: "https://xueqiu.com/",
     type: "hottest",
-    desc: "热门话题",
+    desc: "热门股票",
   },
   "xiaohongshu": {
     name: "小红书",
@@ -472,6 +472,15 @@ export const originSources = {
     home: "https://www.right.com.cn/",
     type: "hottest",
     desc: "恩山无线论坛",
+  },
+  "upx8": {
+    name: "黑海洋",
+    column: "resource",
+    color: "indigo",
+    home: "https://blog.upx8.com/all.html",
+    type: "realtime",
+    title: "最新文章",
+    desc: "UPX8 博客 · 全部文档",
   },
 } as const satisfies Record<string, OriginSource>
 

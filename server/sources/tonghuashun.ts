@@ -1,28 +1,39 @@
-import * as cheerio from "cheerio"
 import type { NewsItem } from "@shared/types"
 
-// 同花顺首页新闻：标题在 h3，链接在其外层 <a href=".../20xxxxxx/cXXXX.shtml">
+// 同花顺财经资讯：旧方案抓 www.10jqka.com.cn 首页 h3，线上只能解析出 2 条。
+// 改用 news.10jqka.com.cn 的实时资讯 API，一次返回 20 条带标题/链接/时间戳的 JSON。
+// 注意该接口 Content-Type 为 text/html，ofetch 不会自动解析 JSON，需 responseType:"text" + 手动 parse。
+interface ThsItem {
+  id?: string
+  title?: string
+  url?: string
+  ctime?: number
+  digest?: string
+  source?: string
+}
+interface ThsRes {
+  code?: string
+  data?: { list?: ThsItem[] }
+}
+
 export default defineSource(async () => {
-  const baseURL = "https://www.10jqka.com.cn"
-  const html: any = await myFetch(baseURL)
-  const $ = cheerio.load(html)
-  const news: NewsItem[] = []
-  const seen = new Set<string>()
-  $("h3").each((_, el) => {
-    const title = $(el).text().replace(/\s+/g, " ").trim()
-    if (title.length < 8 || title.length > 120) return
-    // 从 h3 向上找最近的带 href 的 a（可能隔着多层 div）
-    let $a = $(el).closest("a[href]")
-    if (!$a.length) $a = $(el).parents("a[href]").first()
-    let href = $a.attr("href")
-    if (!href) return
-    if (href.startsWith("//")) href = `https:${href}`
-    const url = href.startsWith("http") ? href : new URL(href, baseURL).toString()
-    // 只保留新闻详情页（含 /20xxxxxx/cXXXX.shtml 形态）
-    if (!/\/\d{6,8}\/c\d+\.shtml/.test(url)) return
-    if (seen.has(url)) return
-    seen.add(url)
-    news.push({ id: url, title, url })
+  const text = await myFetch<string>("https://news.10jqka.com.cn/tapp/news/push/stock/?page=1&tag=&track=website&pagesize=20", {
+    headers: { Referer: "https://news.10jqka.com.cn/" },
+    responseType: "text",
   })
-  return news
+  let res: ThsRes
+  try {
+    res = JSON.parse(typeof text === "string" ? text : String(text)) as ThsRes
+  } catch {
+    return []
+  }
+  return (res.data?.list ?? [])
+    .filter(i => i.title && i.url)
+    .map<NewsItem>(i => ({
+      id: i.id || i.url!,
+      title: i.title!,
+      url: i.url!,
+      pubDate: typeof i.ctime === "number" ? i.ctime * 1000 : undefined,
+      extra: i.digest ? { hover: i.digest } : (i.source ? { info: i.source } : undefined),
+    }))
 })
