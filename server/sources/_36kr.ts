@@ -6,6 +6,7 @@ import { load } from "cheerio"
 const feed = defineSource(async () => {
   const xml = await myFetch<string>("https://www.36kr.com/feed", {
     headers: { "User-Agent": "Mozilla/5.0" },
+    responseType: "text",
   })
   const $ = load(xml, { xmlMode: true })
   const news: NewsItem[] = []
