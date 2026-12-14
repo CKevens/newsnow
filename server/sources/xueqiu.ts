@@ -1,37 +1,27 @@
-interface StockRes {
-  data: {
-    items:
-    {
-      code: string
-      name: string
-      percent: number
-      exchange: string
-      // 1
-      ad: number
-    }[]
+import * as cheerio from "cheerio"
+import type { NewsItem } from "@shared/types"
 
-  }
+// 雪球热门话题：先访问首页取得 cookie，再调用热帖 API（雪球 API 需 xq_a_token cookie）
+interface HotRes {
+  items?: {
+    id: string
+    title: string
+    description?: string
+    created_at?: number
+  }[]
 }
 
-const hotstock = defineSource(async () => {
-  const url = "https://stock.xueqiu.com/v5/stock/hot_stock/list.json?size=30&_type=10&type=10"
-  const cookie = (await $fetch.raw("https://xueqiu.com/hq")).headers.getSetCookie()
-  const res: StockRes = await myFetch(url, {
-    headers: {
-      cookie: cookie.join("; "),
-    },
+export default defineSource(async () => {
+  // 触发 cookie 下发
+  await myFetch("https://xueqiu.com/", { responseType: "text" }).catch(() => null)
+  const res = await myFetch<HotRes>("https://xueqiu.com/statuses/hot/list.json?count=20", {
+    headers: { Referer: "https://xueqiu.com/" },
   })
-  return res.data.items.filter(k => !k.ad).map(k => ({
-    id: k.code,
-    url: `https://xueqiu.com/s/${k.code}`,
-    title: k.name,
-    extra: {
-      info: `${k.percent}% ${k.exchange}`,
-    },
-  }))
-})
-
-export default defineSource({
-  "xueqiu": hotstock,
-  "xueqiu-hotstock": hotstock,
+  return (res.items ?? [])
+    .filter(item => item.title)
+    .map<NewsItem>(item => ({
+      id: item.id,
+      title: item.title,
+      url: `https://xueqiu.com/T!${item.id}`,
+    }))
 })
