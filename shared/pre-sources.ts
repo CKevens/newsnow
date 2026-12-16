@@ -482,6 +482,16 @@ export const originSources = {
     title: "最新文章",
     desc: "UPX8 博客 · 全部文档",
   },
+  "getfoss": {
+    name: "GetFoss",
+    column: "resource",
+    color: "sky",
+    home: "https://getfoss.space/zh-cn",
+    type: "realtime",
+    interval: Time.Fast,
+    title: "最近更新",
+    desc: "免费开源应用 · GitHub Releases",
+  },
 } as const satisfies Record<string, OriginSource>
 
 export function genSources() {
