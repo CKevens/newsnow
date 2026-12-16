@@ -492,6 +492,16 @@ export const originSources = {
     title: "最近更新",
     desc: "免费开源应用 · GitHub Releases",
   },
+  "openapk": {
+    name: "OpenAPK",
+    column: "resource",
+    color: "green",
+    home: "https://www.openapk.net/zh/",
+    type: "realtime",
+    interval: Time.Common,
+    title: "最新应用",
+    desc: "安卓开源应用 · APK 下载",
+  },
 } as const satisfies Record<string, OriginSource>
 
 export function genSources() {
