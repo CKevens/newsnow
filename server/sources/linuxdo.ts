@@ -4,20 +4,18 @@ const headers = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   "Accept": "application/json, text/plain, text/html, application/rss+xml, */*;q=0.8",
   "Accept-Language": "zh-CN,zh;q=0.9",
-  "Referer": "https://linux.do/",
 }
 
 const targets: [string, string][] = [
-  ["direct-latest.json", "https://linux.do/latest.json"],
-  ["tg-latest.json", "https://linux-do.translate.goog/latest.json?_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en"],
-  ["tg-latest.rss", "https://linux-do.translate.goog/latest.rss?_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en"],
-  ["jina-latest.json", "https://r.jina.ai/https://linux.do/latest.json"],
-  ["jina-latest.rss", "https://r.jina.ai/https://linux.do/latest.rss"],
-  ["allorigins", "https://api.allorigins.win/raw?url=https%3A%2F%2Flinux.do%2Flatest.json"],
-  ["codetabs", "https://api.codetabs.com/v1/proxy?quest=https://linux.do/latest.json"],
-  ["rsshub-forever-rss", "https://rsshub.rssforever.com/linuxdo/latest"],
-  ["rsshub-bobooi", "https://rsshub.bobooi.com/linuxdo/latest.json"],
-  ["rsshub-feeded", "https://rsshub.feeded.top/linuxdo/latest.json"],
+  ["linuxdo.club-issues", "https://linuxdo.club/issues/latest.xml"],
+  ["linuxdo.club-index", "https://linuxdo.club/index.xml"],
+  ["r4l-latest.json", "https://r4l.deno.dev/https://linux.do/latest.json"],
+  ["r4l-latest.rss", "https://r4l.deno.dev/https://linux.do/latest.rss"],
+  ["r4l-top.rss", "https://r4l.deno.dev/https://linux.do/top.rss?period=daily"],
+  ["dailyhot-imsyy", "https://api-hot.imsyy.top/linuxdo"],
+  ["dailyhot-pearktrue", "https://api.pearktrue.cn/api/dailyhot/?title=LinuxDO"],
+  ["vvhan-linuxdo", "https://api.vvhan.com/api/hotlist/linuxdo"],
+  ["jina-http", "https://r.jina.ai/http://linux.do/latest.json"],
 ]
 
 export default defineSource(async (): Promise<NewsItem[]> => {
@@ -26,12 +24,12 @@ export default defineSource(async (): Promise<NewsItem[]> => {
     try {
       const res = await myFetch<string>(url, { responseType: "text", headers, timeout: 18000 })
       const t = typeof res === "string" ? res : JSON.stringify(res)
-      const dates = t.match(/20\d\d-\d\d-\d\d/g) || []
-      dates.sort()
-      const maxDate = dates.length ? dates[dates.length - 1] : "NO-DATE"
+      const iso = (t.match(/20\d\d-\d\d-\d\d/g) || []).sort()
+      const rfc = (t.match(/\d{1,2}\s+[A-Z][a-z]{2}\s+20\d\d/g) || [])
+      const maxDate = iso.length ? iso[iso.length - 1] : (rfc.length ? rfc[rfc.length - 1] : "NO-DATE")
       out.push({
         id: "probe-" + name,
-        title: `[${name}] OK len=${t.length} maxDate=${maxDate} cnt=${dates.length} head=${t.slice(0, 130).replace(/\s+/g, " ")}`,
+        title: `[${name}] OK len=${t.length} maxDate=${maxDate} iso=${iso.length} rfc=${rfc.length} head=${t.slice(0, 140).replace(/\s+/g, " ")}`,
         url: "https://linux.do/",
         pubDate: Date.now(),
       })
