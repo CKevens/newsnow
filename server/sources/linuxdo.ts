@@ -1,46 +1,56 @@
 import type { NewsItem } from "@shared/types"
 
-const headers = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  "Accept": "application/json, text/plain, text/html, application/rss+xml, */*;q=0.8",
-  "Accept-Language": "zh-CN,zh;q=0.9",
+// LINUX DO（Discourse）对 Cloudflare 出口 IP 一律 403，直连 latest.json / latest.rss 不可用；
+// Feedly 缓存的 linux.do 官方 RSS 已长期停更（2026-06-30）。
+// 主上游改用第三方「linux.do 晚报」热帖逐条 RSS（linuxdo.club）：CF 出口可达、每日出刊、
+// 每条链接直达 linux.do 原帖。Feedly 仅作兜底。
+const CLUB_RSS = "https://linuxdo.club/issues/latest.xml"
+const FEEDLY = "https://api.feedly.com/v3/streams/contents?streamId=feed%2Fhttps%3A%2F%2Flinux.do%2Flatest.rss&count=20"
+
+interface FeedlyItem {
+  id?: string
+  title?: string
+  alternate?: { href?: string }[]
+  published?: number
 }
 
-const targets: [string, string][] = [
-  ["linuxdo.club-issues", "https://linuxdo.club/issues/latest.xml"],
-  ["linuxdo.club-index", "https://linuxdo.club/index.xml"],
-  ["r4l-latest.json", "https://r4l.deno.dev/https://linux.do/latest.json"],
-  ["r4l-latest.rss", "https://r4l.deno.dev/https://linux.do/latest.rss"],
-  ["r4l-top.rss", "https://r4l.deno.dev/https://linux.do/top.rss?period=daily"],
-  ["dailyhot-imsyy", "https://api-hot.imsyy.top/linuxdo"],
-  ["dailyhot-pearktrue", "https://api.pearktrue.cn/api/dailyhot/?title=LinuxDO"],
-  ["vvhan-linuxdo", "https://api.vvhan.com/api/hotlist/linuxdo"],
-  ["jina-http", "https://r.jina.ai/http://linux.do/latest.json"],
-]
+const fetchClub = async (): Promise<NewsItem[]> => {
+  const rss = await rss2json(CLUB_RSS)
+  return (rss?.items ?? [])
+    .filter(i => i.title && i.link && /^https:////linux/.do//t///.test(String(i.link)))
+    .map<NewsItem>(i => ({
+      id: String(i.link),
+      title: String(i.title),
+      url: String(i.link),
+      pubDate: i.created ? (Date.parse(String(i.created)) || undefined) : undefined,
+    }))
+}
 
-export default defineSource(async (): Promise<NewsItem[]> => {
-  const out: NewsItem[] = []
-  for (const [name, url] of targets) {
-    try {
-      const res = await myFetch<string>(url, { responseType: "text", headers, timeout: 18000 })
-      const t = typeof res === "string" ? res : JSON.stringify(res)
-      const iso = (t.match(/20\d\d-\d\d-\d\d/g) || []).sort()
-      const rfc = (t.match(/\d{1,2}\s+[A-Z][a-z]{2}\s+20\d\d/g) || [])
-      const maxDate = iso.length ? iso[iso.length - 1] : (rfc.length ? rfc[rfc.length - 1] : "NO-DATE")
-      out.push({
-        id: "probe-" + name,
-        title: `[${name}] OK len=${t.length} maxDate=${maxDate} iso=${iso.length} rfc=${rfc.length} head=${t.slice(0, 140).replace(/\s+/g, " ")}`,
-        url: "https://linux.do/",
-        pubDate: Date.now(),
-      })
-    } catch (e: any) {
-      out.push({
-        id: "probe-" + name,
-        title: `[${name}] ERR ${String(e?.message || e).slice(0, 150)}`,
-        url: "https://linux.do/",
-        pubDate: Date.now(),
-      })
-    }
-  }
-  return out
+const fetchFeedly = async (): Promise<NewsItem[]> => {
+  const res = await myFetch<{ items?: FeedlyItem[] }>(FEEDLY)
+  return (res.items ?? [])
+    .filter(i => i.title && i.alternate?.[0]?.href)
+    .map<NewsItem>(i => ({
+      id: i.id || i.alternate![0].href!,
+      title: i.title!,
+      url: i.alternate![0].href!,
+      pubDate: typeof i.published === "number" ? i.published : undefined,
+    }))
+}
+
+const latest = defineSource(async () => {
+  try {
+    const items = await fetchClub()
+    if (items.length) return items
+  } catch { /* fall through */ }
+  return fetchFeedly()
+})
+
+// 晚报本身按板块与热度精选收录，靠前条目即当期热帖
+const hot = defineSource(async () => (await latest()).slice(0, 20))
+
+export default defineSource({
+  "linuxdo": latest,
+  "linuxdo-latest": latest,
+  "linuxdo-hot": hot,
 })
