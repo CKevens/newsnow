@@ -1,43 +1,39 @@
 import type { NewsItem } from "@shared/types"
 
-// LINUX DO（Discourse）对 Cloudflare 出口 IP 一律 403，直连 latest.json / latest.rss 均不可用。
-// 改用 Feedly 公开 streams API：Feedly 服务端已抓取并缓存 L 站的 RSS，
-// 返回标准 JSON（20 条，含 title / alternate[0].href / published），CF 出口实测稳定可达。
-interface FeedlyItem {
-  id?: string
-  title?: string
-  alternate?: { href?: string }[]
-  published?: number
-  summary?: { content?: string }
-}
-interface FeedlyRes {
-  items?: FeedlyItem[]
-}
+const targets: [string, string][] = [
+  ["direct-latest.json", "https://linux.do/latest.json"],
+  ["direct-latest.rss", "https://linux.do/latest.rss"],
+  ["tg-latest.json", "https://linux-do.translate.goog/latest.json?_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en"],
+  ["tg-latest.rss", "https://linux-do.translate.goog/latest.rss?_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en"],
+  ["rsshub-forever", "https://rsshub.rssforever.com/linuxdo/latest.json"],
+  ["rsshub-app", "https://rsshub.app/linuxdo/latest.json"],
+  ["feedly-control", "https://api.feedly.com/v3/streams/contents?streamId=feed%2Fhttps%3A%2F%2Flinux.do%2Flatest.rss&count=5"],
+  ["tg-top-daily", "https://linux-do.translate.goog/top.json?period=daily&_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en"],
+]
 
-const fetchStream = async (rss: string): Promise<NewsItem[]> => {
-  const streamId = `feed/${rss}`
-  const url = `https://api.feedly.com/v3/streams/contents?streamId=${encodeURIComponent(streamId)}&count=20`
-  const res = await myFetch<FeedlyRes>(url)
-  return (res.items ?? [])
-    .filter(i => i.title && i.alternate?.[0]?.href)
-    .map<NewsItem>(i => ({
-      id: i.id || i.alternate![0].href!,
-      title: i.title!,
-      url: i.alternate![0].href!,
-      pubDate: typeof i.published === "number" ? i.published : undefined,
-    }))
-}
-
-const latest = defineSource(async () => fetchStream("https://linux.do/latest.rss"))
-// hot.rss 为热门话题；人气不足时降级到 top.rss?period=daily
-const hot = defineSource(async () => {
-  const items = await fetchStream("https://linux.do/hot.rss")
-  if (items.length) return items
-  return fetchStream("https://linux.do/top.rss?period=daily")
-})
-
-export default defineSource({
-  "linuxdo": latest,
-  "linuxdo-latest": latest,
-  "linuxdo-hot": hot,
+export default defineSource(async (): Promise<NewsItem[]> => {
+  const out: NewsItem[] = []
+  for (const [name, url] of targets) {
+    try {
+      const res = await myFetch<string>(url, { responseType: "text", timeout: 12000 })
+      const t = typeof res === "string" ? res : JSON.stringify(res)
+      const dates = t.match(/20\d\d-\d\d-\d\d/g) || []
+      dates.sort()
+      const maxDate = dates.length ? dates[dates.length - 1] : "NO-DATE"
+      out.push({
+        id: "probe-" + name,
+        title: `[${name}] OK len=${t.length} maxDate=${maxDate} cnt=${dates.length} head=${t.slice(0, 120).replace(/\s+/g, " ")}`,
+        url: "https://linux.do/",
+        pubDate: Date.now(),
+      })
+    } catch (e: any) {
+      out.push({
+        id: "probe-" + name,
+        title: `[${name}] ERR ${String(e?.message || e).slice(0, 150)}`,
+        url: "https://linux.do/",
+        pubDate: Date.now(),
+      })
+    }
+  }
+  return out
 })
