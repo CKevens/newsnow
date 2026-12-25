@@ -5,9 +5,14 @@ import type { NewsItem } from "@shared/types"
 // 上游用 Google 翻译代理（Google 服务端取回页面，数据实时），仅保留「热门」「精华」两个板块：
 //  - 热门：forum.php?mod=guide&view=hot
 //  - 精华：forum.php?mod=guide&view=digest
-// 不再降级到 Feedly 缓存（那条流是「最新发表」，会与热门/精华板块语义不符）。
+// 不再降级到 Feedly 缓存（那条流是「最新发表」，与热门/精华板块语义不符）。
+// 翻译代理偶发限流会返回空壳；此处多次重试 + 轮换参数，仍失败则抛错，
+// 由 /api/s 回退旧缓存（避免返回 status=success 的空数组被前端 staleTime:Infinity 永久缓存）。
 const TR_BASE = "https://www-right-com-cn.translate.goog/forum/"
-const TR_SUFFIX = "&_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en"
+const TR_VARIANTS = [
+  "&_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en",
+  "&_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=zh-CN",
+]
 const BASE = "https://www.right.com.cn/forum/"
 
 const headers = {
@@ -38,17 +43,17 @@ const parseHtml = (html: string): NewsItem[] => {
   return [...new Map(news.map(n => [n.url, n])).values()]
 }
 
-// 翻译代理偶发限流，重试 2 次；失败返回空数组而非错板块数据
 const fetchBoard = async (view: "hot" | "digest"): Promise<NewsItem[]> => {
-  const url = `${TR_BASE}forum.php?mod=guide&view=${view}${TR_SUFFIX}`
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const url = `${TR_BASE}forum.php?mod=guide&view=${view}${TR_VARIANTS[attempt % TR_VARIANTS.length]}`
     try {
-      const html: string = await myFetch(url, { headers, timeout: 18000 })
+      const html: string = await myFetch(url, { headers, timeout: 15000 })
       const items = parseHtml(html)
       if (items.length) return items
     } catch { /* retry */ }
+    await new Promise(r => setTimeout(r, 300 * (attempt + 1)))
   }
-  return []
+  throw new Error(`Failed to fetch right.com.cn ${view}`)
 }
 
 const hot = async () => fetchBoard("hot")
