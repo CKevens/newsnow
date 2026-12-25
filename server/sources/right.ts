@@ -6,8 +6,10 @@ import type { NewsItem } from "@shared/types"
 //  - 热门：forum.php?mod=guide&view=hot
 //  - 精华：forum.php?mod=guide&view=digest
 // 不再降级到 Feedly 缓存（那条流是「最新发表」，与热门/精华板块语义不符）。
-// 翻译代理按出口 IP 限流（429），因此串行 + 递增退避重试，避免并发请求加剧限流；
-// 仍失败则抛错，由 /api/s 回退旧缓存（绝不返回 status=success 的空数组污染前端缓存）。
+// 翻译代理按出口 IP 限流（429），因此：
+//  1) 用 Cloudflare Cache API 缓存成功结果 30 分钟，命中即零请求；
+//  2) 未命中时串行 + 递增退避重试（避免并发请求加剧限流）；
+//  3) 仍失败则抛错，由 /api/s 回退旧缓存（绝不返回 status=success 的空数组污染前端缓存）。
 const TR_BASE = "https://www-right-com-cn.translate.goog/forum/"
 const TR_VARIANTS = [
   "&_x_tr_sl=auto&_x_tr_tl=zh-CN&_x_tr_hl=en",
@@ -15,7 +17,8 @@ const TR_VARIANTS = [
   "&_x_tr_sl=zh-CN&_x_tr_tl=zh-CN&_x_tr_hl=zh-CN",
 ]
 const BASE = "https://www.right.com.cn/forum/"
-const RETRY_DELAYS = [0, 700, 1400, 2100]
+const RETRY_DELAYS = [0, 600, 1200, 1800, 2400, 3000]
+const CACHE_TTL = 1800
 
 const headers = {
   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
@@ -45,7 +48,27 @@ const parseHtml = (html: string): NewsItem[] => {
   return [...new Map(news.map(n => [n.url, n])).values()]
 }
 
+const getEdgeCache = (): any => {
+  try {
+    return typeof caches !== "undefined" ? caches.default : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const fetchBoard = async (view: "hot" | "digest"): Promise<NewsItem[]> => {
+  const edgeCache = getEdgeCache()
+  const cacheKey = new Request(`https://news.588816.xyz/__cache/right-${view}`)
+  if (edgeCache) {
+    try {
+      const hit = await edgeCache.match(cacheKey)
+      if (hit) {
+        const cached = await hit.json() as NewsItem[]
+        if (cached?.length) return cached
+      }
+    } catch { /* ignore cache read failure */ }
+  }
+
   const directUrl = `${BASE}forum.php?mod=guide&view=${view}`
   const errors: string[] = []
   for (let attempt = 0; attempt < RETRY_DELAYS.length; attempt++) {
@@ -57,7 +80,16 @@ const fetchBoard = async (view: "hot" | "digest"): Promise<NewsItem[]> => {
     try {
       const html: string = await myFetch(url, { headers, timeout: 7000 })
       const items = parseHtml(html)
-      if (items.length) return items
+      if (items.length) {
+        if (edgeCache) {
+          try {
+            await edgeCache.put(cacheKey, new Response(JSON.stringify(items), {
+              headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_TTL}` },
+            }))
+          } catch { /* ignore cache write failure */ }
+        }
+        return items
+      }
       errors.push(`${isDirect ? "direct" : "tr"}#${attempt}:empty`)
     } catch (e) {
       errors.push(`${isDirect ? "direct" : "tr"}#${attempt}:${e instanceof Error ? e.message : String(e)}`)
