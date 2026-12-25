@@ -470,8 +470,17 @@ export const originSources = {
     column: "forum",
     color: "red",
     home: "https://www.right.com.cn/",
-    type: "hottest",
     desc: "恩山无线论坛",
+    sub: {
+      hot: {
+        title: "热门",
+        type: "hottest",
+      },
+      digest: {
+        title: "精华",
+        type: "hottest",
+      },
+    },
   },
   "upx8": {
     name: "黑海洋",

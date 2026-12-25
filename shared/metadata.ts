@@ -54,22 +54,28 @@ const resourceTailOrder: SourceID[] = [
   "juejin",
 ]
 
+/** 论坛栏目手动置底顺序：酷安固定排在板块最后 */
+const forumTailOrder: SourceID[] = [
+  "coolapk",
+]
+
 /**
  * 按更新频率排序：interval 越小（更新越快）排在板块越靠前。
  * 过滤掉 redirect 源；interval 相同时保持 sources 原始相对顺序（稳定排序）。
- * resource 栏目额外把 resourceTailOrder 中的源移到末尾。
+ * resource / forum 栏目额外把对应置底列表中的源移到末尾。
  */
 const sortByInterval = (entries: [SourceID, Source][], column?: ColumnID): SourceID[] => {
+  const tailOrder = column === "resource" ? resourceTailOrder : column === "forum" ? forumTailOrder : []
   const normal: [SourceID, Source][] = []
   const tail: [SourceID, Source][] = []
   for (const entry of entries) {
     const [id, s] = entry
     if (s.redirect) continue
-    if (column === "resource" && resourceTailOrder.includes(id)) tail.push(entry)
+    if (tailOrder.includes(id)) tail.push(entry)
     else normal.push(entry)
   }
   normal.sort((a, b) => a[1].interval - b[1].interval)
-  tail.sort((a, b) => resourceTailOrder.indexOf(a[0]) - resourceTailOrder.indexOf(b[0]))
+  tail.sort((a, b) => tailOrder.indexOf(a[0]) - tailOrder.indexOf(b[0]))
   return [...normal, ...tail].map(([id]) => id)
 }
 
