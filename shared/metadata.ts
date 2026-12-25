@@ -42,14 +42,36 @@ export const fixedColumnIds = ["all", "domestic", "international", "finance", "r
 export const hiddenColumns = Object.keys(columns).filter(id => !fixedColumnIds.includes(id as any)) as HiddenColumnID[]
 
 /**
+ * 资源栏目手动置底顺序：这些源固定排在板块最后，按下列顺序排列。
+ * 其余源仍按 interval 升序（更新越快越靠前）。
+ */
+const resourceTailOrder: SourceID[] = [
+  "getfoss",
+  "github-trending-today",
+  "github-trending-weekly",
+  "github-trending-monthly",
+  "openapk",
+  "juejin",
+]
+
+/**
  * 按更新频率排序：interval 越小（更新越快）排在板块越靠前。
  * 过滤掉 redirect 源；interval 相同时保持 sources 原始相对顺序（稳定排序）。
+ * resource 栏目额外把 resourceTailOrder 中的源移到末尾。
  */
-const sortByInterval = (entries: [SourceID, Source][]): SourceID[] =>
-  entries
-    .filter(([, s]) => !s.redirect)
-    .sort((a, b) => a[1].interval - b[1].interval)
-    .map(([id]) => id)
+const sortByInterval = (entries: [SourceID, Source][], column?: ColumnID): SourceID[] => {
+  const normal: [SourceID, Source][] = []
+  const tail: [SourceID, Source][] = []
+  for (const entry of entries) {
+    const [id, s] = entry
+    if (s.redirect) continue
+    if (column === "resource" && resourceTailOrder.includes(id)) tail.push(entry)
+    else normal.push(entry)
+  }
+  normal.sort((a, b) => a[1].interval - b[1].interval)
+  tail.sort((a, b) => resourceTailOrder.indexOf(a[0]) - resourceTailOrder.indexOf(b[0]))
+  return [...normal, ...tail].map(([id]) => id)
+}
 
 export const metadata: Metadata = typeSafeObjectFromEntries(typeSafeObjectEntries(columns).map(([k, v]) => {
   switch (k) {
@@ -66,7 +88,7 @@ export const metadata: Metadata = typeSafeObjectFromEntries(typeSafeObjectEntrie
     default:
       return [k, {
         name: v.zh,
-        sources: sortByInterval(typeSafeObjectEntries(sources).filter(([, s]) => s.column === k)),
+        sources: sortByInterval(typeSafeObjectEntries(sources).filter(([, s]) => s.column === k), k),
       }]
   }
 }))
