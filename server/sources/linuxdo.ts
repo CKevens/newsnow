@@ -22,7 +22,7 @@ const fetchClub = async (): Promise<NewsItem[]> => {
       id: String(i.link),
       title: String(i.title),
       url: String(i.link),
-      pubDate: i.created ? (Date.parse(String(i.created)) || undefined) : undefined,
+      pubDate: i.created ? Date.parse(String(i.created)) || undefined : undefined,
     }))
 }
 
