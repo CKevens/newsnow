@@ -567,16 +567,6 @@ export const originSources = {
     title: "最新应用",
     desc: "iOS 侧载商店 · 开源 IPA 应用目录",
   },
-  "playzip": {
-    name: "PlayZip",
-    column: "resource",
-    color: "purple",
-    home: "https://playzip.com/",
-    type: "realtime",
-    interval: Time.Slow,
-    title: "PC 游戏",
-    desc: "PC 游戏免费下载",
-  },
 } as const satisfies Record<string, OriginSource>
 
 export function genSources() {

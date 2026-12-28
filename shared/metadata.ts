@@ -42,15 +42,20 @@ export const fixedColumnIds = ["all", "domestic", "international", "finance", "r
 export const hiddenColumns = Object.keys(columns).filter(id => !fixedColumnIds.includes(id as any)) as HiddenColumnID[]
 
 /**
- * 资源栏目手动置底顺序：这些源固定排在板块最后，按下列顺序排列。
- * 其余源仍按 interval 升序（更新越快越靠前）。
+ * 资源栏目按内容类型分组：同一分类的源挨在一起，组内按 interval 升序（更新越快越靠前）。
+ * 未列出的源归入末尾兜底组，仍按 interval 升序。
  */
-const resourceTailOrder: SourceID[] = [
-  "fossnest",
-  "github-trending-today",
-  "github-trending-weekly",
-  "github-trending-monthly",
-  "openapk",
+const resourceGroups: SourceID[][] = [
+  // 游戏
+  ["gamer520", "steamunlocked"],
+  // 安卓 / iOS 应用
+  ["openapk", "yingheapk", "g201"],
+  // 开源软件
+  ["hellogithub", "hiwiki", "fossnest", "sourceforge", "github-trending-today", "github-trending-weekly", "github-trending-monthly"],
+  // 综合软件下载
+  ["ghxi", "down423", "appinn", "upx8", "macked"],
+  // 路由器 / 光猫 / 固件
+  ["maofan"],
 ]
 
 /** 论坛栏目手动置底顺序：酷安固定排在板块最后 */
@@ -61,10 +66,10 @@ const forumTailOrder: SourceID[] = [
 /**
  * 按更新频率排序：interval 越小（更新越快）排在板块越靠前。
  * 过滤掉 redirect 源；interval 相同时保持 sources 原始相对顺序（稳定排序）。
- * resource / forum 栏目额外把对应置底列表中的源移到末尾。
+ * forum 栏目额外把对应置底列表中的源移到末尾。
  */
 const sortByInterval = (entries: [SourceID, Source][], column?: ColumnID): SourceID[] => {
-  const tailOrder = column === "resource" ? resourceTailOrder : column === "forum" ? forumTailOrder : []
+  const tailOrder = column === "forum" ? forumTailOrder : []
   const normal: [SourceID, Source][] = []
   const tail: [SourceID, Source][] = []
   for (const entry of entries) {
@@ -78,6 +83,26 @@ const sortByInterval = (entries: [SourceID, Source][], column?: ColumnID): Sourc
   return [...normal, ...tail].map(([id]) => id)
 }
 
+/** 资源栏目分组排序：按内容类型聚拢，组内按更新频率升序 */
+const sortByResourceGroup = (entries: [SourceID, Source][]): SourceID[] => {
+  const groupOf = new Map<SourceID, number>()
+  resourceGroups.forEach((group, i) => group.forEach(id => groupOf.set(id, i)))
+  const groups: [SourceID, Source][][] = resourceGroups.map(() => [])
+  const rest: [SourceID, Source][] = []
+  for (const entry of entries) {
+    const [id, s] = entry
+    if (s.redirect) continue
+    const gi = groupOf.get(id)
+    if (gi === undefined) rest.push(entry)
+    else groups[gi].push(entry)
+  }
+  groups.push(rest)
+  return groups.flatMap(group => {
+    group.sort((a, b) => a[1].interval - b[1].interval)
+    return group.map(([id]) => id)
+  })
+}
+
 export const metadata: Metadata = typeSafeObjectFromEntries(typeSafeObjectEntries(columns).map(([k, v]) => {
   switch (k) {
     case "all":
@@ -89,6 +114,11 @@ export const metadata: Metadata = typeSafeObjectFromEntries(typeSafeObjectEntrie
       return [k, {
         name: v.zh,
         sources: [] as SourceID[],
+      }]
+    case "resource":
+      return [k, {
+        name: v.zh,
+        sources: sortByResourceGroup(typeSafeObjectEntries(sources).filter(([, s]) => s.column === k)),
       }]
     default:
       return [k, {
