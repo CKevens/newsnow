@@ -525,14 +525,14 @@ export const originSources = {
     desc: "实测软件游戏分享",
   },
   "g201": {
-    name: "G201 IPA",
+    name: "巨魔商店pro",
     column: "resource",
     color: "indigo",
     home: "https://ipa.g201.com/",
     type: "realtime",
     interval: Time.Common,
-    title: "资源",
-    desc: "IPA 应用资源",
+    title: "最新应用",
+    desc: "iOS 侧载商店 · 开源 IPA 应用目录",
   },
   "playzip": {
     name: "PlayZip",

@@ -1,34 +1,44 @@
 import type { NewsItem } from "@shared/types"
 
-// TEMP PROBE 4: verify sort=new ordering + share detail page URL pattern
-const H = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-  "Accept": "application/json,text/html,*/*",
-}
-const get = async (u: string): Promise<any> => myFetch(u, { headers: H, timeout: 12000, responseType: "text" })
+// 巨魔商店pro（ipa.g201.com）：iOS 开源应用 / IPA 目录
+// 官方分页 JSON 接口 /api/v1/apps，?sort=new 按更新时间倒序返回最新收录应用。
+// 详情页格式为 /share/<owner>-<repo>.html（把 id 中的 "/" 替换为 "-"）。
+const API = "https://ipa.g201.com/api/v1/apps?sort=new&page_size=30"
+const SHARE = "https://ipa.g201.com/share/"
 
-const probe = async (): Promise<NewsItem[]> => {
-  const out: NewsItem[] = []
-  const tag = (k: string, v: string) => out.push({ id: `p-${k}`, url: "https://ipa.g201.com/", title: `[${k}] ${v}` })
-  const d = JSON.parse(await get("https://ipa.g201.com/api/v1/apps?sort=new&page_size=30"))
-  const items = d.items || []
-  tag("count", `total=${d.total} count=${items.length}`)
-  items.slice(0, 8).forEach((it: any, i: number) => {
-    tag("item" + i, `${it.name} | id=${it.id} | ver=${it.latest_version} | cat=${it.category} | upd=${it.updated_at} | stars=${it.stars} | sub=${(it.subtitle || "").slice(0, 60)}`)
+interface G201Item {
+  id?: string
+  name?: string
+  subtitle?: string
+  category?: string
+  latest_version?: string
+  stars?: number
+  updated_at?: string
+}
+
+export default defineSource(async () => {
+  const res = await myFetch<{ items?: G201Item[] }>(API, {
+    headers: {
+      "Accept": "application/json,text/plain,*/*",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+    },
+    timeout: 15000,
   })
-  // 验证详情页 URL 构造
-  for (const idx of [0, 1]) {
-    const it = items[idx]
-    if (!it) continue
-    for (const pat of [`https://ipa.g201.com/share/${it.id.replace("/", "-")}.html`, `https://ipa.g201.com/share/${it.slug}.html`]) {
-      try {
-        const html = await get(pat)
-        const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""
-        tag("url" + idx, `${pat} -> len=${html.length} title=${title.trim().slice(0, 80)}`)
-      } catch (e: any) { tag("url" + idx, `${pat} -> ERR ${e.message}`) }
-    }
-  }
-  return out
-}
-
-export default defineSource({ "g201": probe })
+  const items = res?.items ?? []
+  return items
+    .filter(it => it.name && it.id)
+    .map<NewsItem>(it => {
+      const url = `${SHARE}${it.id!.replace("/", "-")}.html`
+      const ts = it.updated_at ? Date.parse(it.updated_at) : NaN
+      const info = [it.category, typeof it.stars === "number" && it.stars > 0 ? `★${it.stars}` : "", (it.subtitle || "").slice(0, 60)]
+        .filter(Boolean).join(" · ")
+      return {
+        id: `${it.id}@${it.latest_version || ""}`,
+        url,
+        title: it.latest_version ? `${it.name} · ${it.latest_version}` : it.name!,
+        pubDate: Number.isFinite(ts) ? ts : undefined,
+        extra: info ? { info } : undefined,
+      }
+    })
+    .filter(i => i.title && i.url)
+})
