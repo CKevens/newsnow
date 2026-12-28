@@ -316,13 +316,6 @@ export const originSources = {
     home: "https://www.smzdm.com",
     disable: true,
   },
-  "juejin": {
-    name: "稀土掘金",
-    column: "resource",
-    color: "blue",
-    type: "hottest",
-    home: "https://juejin.cn",
-  },
   "ifeng": {
     name: "凤凰网",
     column: "domestic",
@@ -474,16 +467,6 @@ export const originSources = {
     title: "最新文章",
     desc: "UPX8 博客 · 全部文档",
   },
-  "getfoss": {
-    name: "GetFoss",
-    column: "resource",
-    color: "sky",
-    home: "https://getfoss.space/zh-cn",
-    type: "realtime",
-    interval: Time.Fast,
-    title: "最近更新",
-    desc: "免费开源应用 · GitHub Releases",
-  },
   "openapk": {
     name: "OpenAPK",
     column: "resource",
@@ -523,6 +506,16 @@ export const originSources = {
     interval: Time.Common,
     title: "实测分享",
     desc: "实测软件游戏分享",
+  },
+  "fossnest": {
+    name: "FossNest",
+    column: "resource",
+    color: "emerald",
+    home: "https://fossnest.org/",
+    type: "realtime",
+    interval: Time.Fast,
+    title: "最近更新",
+    desc: "精选开源软件 · 全平台安装包",
   },
   "g201": {
     name: "巨魔商店pro",

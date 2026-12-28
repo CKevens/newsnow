@@ -46,12 +46,11 @@ export const hiddenColumns = Object.keys(columns).filter(id => !fixedColumnIds.i
  * 其余源仍按 interval 升序（更新越快越靠前）。
  */
 const resourceTailOrder: SourceID[] = [
-  "getfoss",
+  "fossnest",
   "github-trending-today",
   "github-trending-weekly",
   "github-trending-monthly",
   "openapk",
-  "juejin",
 ]
 
 /** 论坛栏目手动置底顺序：酷安固定排在板块最后 */
