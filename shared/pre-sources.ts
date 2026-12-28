@@ -517,6 +517,16 @@ export const originSources = {
     title: "最近更新",
     desc: "精选开源软件 · 全平台安装包",
   },
+  "macked": {
+    name: "MacKed",
+    column: "resource",
+    color: "blue",
+    home: "https://macked.app/",
+    type: "realtime",
+    interval: Time.Common,
+    title: "最新应用",
+    desc: "精品 Mac 软件下载",
+  },
   "g201": {
     name: "巨魔商店pro",
     column: "resource",
