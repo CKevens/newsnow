@@ -524,6 +524,16 @@ export const originSources = {
     title: "实测分享",
     desc: "实测软件游戏分享",
   },
+  "g201": {
+    name: "G201 IPA",
+    column: "resource",
+    color: "indigo",
+    home: "https://ipa.g201.com/",
+    type: "realtime",
+    interval: Time.Common,
+    title: "资源",
+    desc: "IPA 应用资源",
+  },
   "playzip": {
     name: "PlayZip",
     column: "resource",
