@@ -1,56 +1,38 @@
 import type { NewsItem } from "@shared/types"
 
-// TEMP PROBE4: last check - UA rotation / multi-egress / rest api for sourceforge
-const UA = [
-  "Googlebot/2.1 (+http://www.google.com/bot.html)",
-  "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
-  "curl/8.5.0",
-  "Mozilla/5.0 (compatible; Feedly/1.0)",
-]
+// TEMP PROBE5: simple-UA enumeration of site-wide sourceforge feeds + RSS field sample
+const H = { "User-Agent": "curl/8.5.0", "Accept": "*/*" }
 const urls = [
-  "https://sourceforge.net/rest/p/sevenzip",
-  "https://sourceforge.net/api/project/list/json",
-  "https://sourceforge.net/export/rss2_projlist.php?group_id=1",
-  "https://sourceforge.net/",
+  "https://sourceforge.net/rss",
+  "https://sourceforge.net/rss/",
+  "https://sourceforge.net/export/rss2_projlist.php",
+  "https://sourceforge.net/export/rss2_projnews.php",
+  "https://sourceforge.net/export/rss2_projlist.php?order=updated",
+  "https://sourceforge.net/directory/",
+  "https://sourceforge.net/projects/",
+  "https://sourceforge.net/projects/sevenzip/rss",
 ]
 
 const probe = async (): Promise<NewsItem[]> => {
   const out: string[] = []
-  // 同一 URL 不同 UA
-  for (let i = 0; i < UA.length; i++) {
-    try {
-      const text: string = await myFetch("https://sourceforge.net/projects/sevenzip/rss", {
-        headers: { "User-Agent": UA[i], "Accept": "*/*" }, timeout: 12000, responseType: "text",
-      })
-      out.push(`[UA ${i}] OK len=${text.length} head=${text.slice(0, 100).replace(/\s+/g, " ")}`)
-    } catch (e) {
-      out.push(`[UA ${i}] ERR ${e instanceof Error ? e.message : String(e)}`)
-    }
-  }
-  // rest / api 路径
   for (const u of urls) {
     try {
-      const text: string = await myFetch(u, {
-        headers: { "User-Agent": "Mozilla/5.0", "Accept": "*/*" }, timeout: 12000, responseType: "text",
-      })
-      out.push(`[${u}] OK len=${text.length} head=${text.slice(0, 100).replace(/\s+/g, " ")}`)
+      const text: string = await myFetch(u, { headers: H, timeout: 15000, responseType: "text" })
+      const items = (text.match(/<item>/gi) || []).length
+      const title = (text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""
+      out.push(`[${u}] len=${text.length} items=${items} title=${title.trim()} head=${text.slice(0, 120).replace(/\s+/g, " ")}`)
+      if (u.endsWith("sevenzip/rss") && items) {
+        const blocks = [...text.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1])
+        for (const b of blocks.slice(0, 3)) {
+          const pick = (tag: string) => ((b.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i")) || [])[1] || "").replace(/^<!\[CDATA\[|\]\]>$/g, "").trim()
+          out.push(`   ITEM title=${pick("title")} | link=${pick("link")} | pubDate=${pick("pubDate")} | desc=${pick("description").replace(/<[^>]+>/g, " ").slice(0, 160)}`)
+        }
+      }
     } catch (e) {
       out.push(`[${u}] ERR ${e instanceof Error ? e.message : String(e)}`)
     }
   }
-  // 多次请求首页看是否有出口节点放行
-  let ok = 0
-  for (let i = 0; i < 6; i++) {
-    try {
-      const text: string = await myFetch("https://sourceforge.net/", {
-        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36" },
-        timeout: 12000, responseType: "text",
-      })
-      if (text.length > 1000) ok++
-    } catch { /* ignore */ }
-  }
-  out.push(`[home 6x] ok=${ok}/6`)
-  return out.map((t, i) => ({ id: `sf4-${i}`, url: "https://sourceforge.net/", title: t }))
+  return out.map((t, i) => ({ id: `sf5-${i}`, url: "https://sourceforge.net/", title: t }))
 }
 
 export default defineSource({ "sourceforge": probe })
