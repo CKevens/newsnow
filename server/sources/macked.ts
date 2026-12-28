@@ -33,6 +33,7 @@ const decodeEntities = (s: string): string =>
 
 const cleanText = (html?: string): string =>
   decodeEntities((html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "))
+    .trim()
     .replace(/^介绍\s*/, "")
     .trim()
 
