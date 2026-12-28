@@ -23,8 +23,11 @@ const fetchOnce = async (url: string): Promise<string> => {
 
 const fetchDetail = async (url: string, title: string): Promise<{ info?: string; hover?: string }> => {
   let plain = ""
-  for (let attempt = 0; attempt < 2 && !plain; attempt++) {
-    try { plain = await fetchOnce(url) } catch { /* 重试一次 */ }
+  for (let attempt = 0; attempt < 3 && !plain; attempt++) {
+    try {
+      const t = await fetchOnce(url)
+      if (t && !t.includes("You have been Blocked")) plain = t
+    } catch { /* 重试 */ }
   }
   if (!plain) return {}
 
@@ -59,8 +62,8 @@ export default defineSource(async () => {
   })
   const unique = [...new Map(entries.map(n => [n.url, n])).values()].slice(0, 30)
   const result: NewsItem[] = []
-  for (let i = 0; i < unique.length; i += 3) {
-    const batch = unique.slice(i, i + 3)
+  for (let i = 0; i < unique.length; i += 2) {
+    const batch = unique.slice(i, i + 2)
     const details = await Promise.all(batch.map(e => fetchDetail(e.url, e.title)))
     batch.forEach((e, idx) => {
       const d = details[idx]
