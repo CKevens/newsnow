@@ -1,38 +1,35 @@
 import type { NewsItem } from "@shared/types"
 
-// TEMP PROBE5: simple-UA enumeration of site-wide sourceforge feeds + RSS field sample
+// TEMP PROBE6: project-level RSS aggregation feasibility & field structure
 const H = { "User-Agent": "curl/8.5.0", "Accept": "*/*" }
-const urls = [
-  "https://sourceforge.net/rss",
-  "https://sourceforge.net/rss/",
-  "https://sourceforge.net/export/rss2_projlist.php",
-  "https://sourceforge.net/export/rss2_projnews.php",
-  "https://sourceforge.net/export/rss2_projlist.php?order=updated",
-  "https://sourceforge.net/directory/",
-  "https://sourceforge.net/projects/",
-  "https://sourceforge.net/projects/sevenzip/rss",
+const ids = [
+  "sevenzip", "notepad-plus-plus", "vlc", "calibre", "filezilla",
+  "qbittorrent", "handbrake", "inkscape", "audacity", "wireshark",
+  "libreoffice", "blender", "gimp", "putty", "obs-studio",
 ]
 
 const probe = async (): Promise<NewsItem[]> => {
   const out: string[] = []
-  for (const u of urls) {
-    try {
-      const text: string = await myFetch(u, { headers: H, timeout: 15000, responseType: "text" })
-      const items = (text.match(/<item>/gi) || []).length
-      const title = (text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""
-      out.push(`[${u}] len=${text.length} items=${items} title=${title.trim()} head=${text.slice(0, 120).replace(/\s+/g, " ")}`)
-      if (u.endsWith("sevenzip/rss") && items) {
-        const blocks = [...text.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1])
-        for (const b of blocks.slice(0, 3)) {
-          const pick = (tag: string) => ((b.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i")) || [])[1] || "").replace(/^<!\[CDATA\[|\]\]>$/g, "").trim()
-          out.push(`   ITEM title=${pick("title")} | link=${pick("link")} | pubDate=${pick("pubDate")} | desc=${pick("description").replace(/<[^>]+>/g, " ").slice(0, 160)}`)
-        }
-      }
-    } catch (e) {
-      out.push(`[${u}] ERR ${e instanceof Error ? e.message : String(e)}`)
-    }
-  }
-  return out.map((t, i) => ({ id: `sf5-${i}`, url: "https://sourceforge.net/", title: t }))
+  const settled = await Promise.allSettled(
+    ids.map(async id => {
+      const url = `https://sourceforge.net/projects/${id}/rss`
+      const text: string = await myFetch(url, { headers: H, timeout: 15000, responseType: "text" })
+      const chTitle = (text.match(/<channel>[\s\S]*?<title>([\s\S]*?)<\/title>/i) || [])[1] || ""
+      const chDesc = (text.match(/<channel>[\s\S]*?<description>([\s\S]*?)<\/description>/i) || [])[1] || ""
+      const blocks = [...text.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1])
+      const pick = (b: string, tag: string) => ((b.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i")) || [])[1] || "").replace(/^<!\[CDATA\[|\]\]>$/g, "").trim()
+      const first = blocks[0] ? { title: pick(blocks[0], "title"), pubDate: pick(blocks[0], "pubDate"), desc: pick(blocks[0], "description") } : null
+      return `[${id}] items=${blocks.length} chTitle=${chTitle.trim()} chDesc=${chDesc.replace(/<[^>]+>/g, " ").slice(0, 100)} | first=${first ? `${first.title} @ ${first.pubDate}` : "none"}`
+    })
+  )
+  settled.forEach((r, i) => out.push(r.status === "fulfilled" ? r.value : `[${ids[i]}] ERR ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`))
+  // 看一个 item 的完整原始 XML 以定位 size 字段
+  try {
+    const xml: string = await myFetch("https://sourceforge.net/projects/vlc/rss", { headers: H, timeout: 15000, responseType: "text" })
+    const b = (xml.match(/<item>([\s\S]*?)<\/item>/i) || [])[1] || ""
+    out.push("[VLC ITEM XML] " + b.slice(0, 900).replace(/\s+/g, " "))
+  } catch { /* ignore */ }
+  return out.map((t, i) => ({ id: `sf6-${i}`, url: "https://sourceforge.net/", title: t }))
 }
 
 export default defineSource({ "sourceforge": probe })
