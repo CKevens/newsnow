@@ -74,8 +74,11 @@ const fetchProject = async (p: { id: string; zh: string; desc: string }): Promis
 
 export default defineSource(async () => {
   const groups = await Promise.all(PROJECTS.map(fetchProject))
-  return groups
-    .flat()
+  // 每个项目最多取 2 条最新文件，避免单一项目集中发布刷屏
+  const balanced = groups.flatMap(items =>
+    items.sort((a, b) => (b.pubDate || 0) - (a.pubDate || 0)).slice(0, 2)
+  )
+  return balanced
     .sort((a, b) => (b.pubDate || 0) - (a.pubDate || 0))
     .slice(0, 30)
 })
