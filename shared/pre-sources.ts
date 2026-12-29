@@ -254,9 +254,11 @@ export const originSources = {
   },
   "kuaishou": {
     name: "快手",
+    title: "热门视频",
     type: "hottest",
     column: "video",
     color: "orange",
+    interval: Time.Common,
     home: "https://www.kuaishou.com",
   },
   "kaopu": {

@@ -1,27 +1,50 @@
-import type { NewsItem } from "@shared/types"
-
-// TEMP PROBE 3: test free hotboard APIs from Cloudflare Pages egress
-const cases: [string, string][] = [
-  ["imsyy", "https://api-hot.imsyy.top/kuaishou"],
-  ["imsyy-2", "https://api-hot.imsyy.top/kuaishou?cache=false"],
-  ["uapis", "https://uapis.cn/api/v1/misc/hotboard?type=kuaishou"],
-  ["vvhan", "https://api.vvhan.com/api/hotlist?type=ksHot"],
-  ["pearktrue", "https://api.pearktrue.cn/api/dailyhot/?title=" + encodeURIComponent("快手")],
-  ["tenapi", "https://tenapi.cn/v2/kuaishouhot"],
-]
-
-const probe = async (): Promise<NewsItem[]> => {
-  const settled = await Promise.allSettled(
-    cases.map(async ([name, u]) => {
-      const text: string = await myFetch(u, { timeout: 15000, responseType: "text" })
-      return `[${name}] len=${text.length} head=${text.slice(0, 320).replace(/\s+/g, " ")}`
-    })
-  )
-  return settled.map((r, i) => ({
-    id: `probe3-${i}`,
-    url: cases[i][1],
-    title: r.status === "fulfilled" ? r.value : `[${cases[i][0]}] ERR ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`,
-  }))
+interface UApiHotItem {
+  index: number
+  title: string
+  url: string
+  hot_value: string
+  extra?: {
+    info?: string[]
+    timestamp?: string
+  }
 }
 
-export default defineSource({ "kuaishou": probe })
+interface UApiHotRes {
+  type: string
+  update_time: string
+  list: UApiHotItem[]
+}
+
+const formatHot = (s?: string): string => {
+  if (!s) return ""
+  const m = s.match(/(\d+)/)
+  if (!m) return ""
+  const n = Number(m[1])
+  if (n >= 1e8) return (n / 1e8).toFixed(1) + "亿"
+  if (n >= 1e4) return (n / 1e4).toFixed(1) + "万"
+  return String(n)
+}
+
+// 快手官方站点对 Cloudflare Pages 出口不可达，改用免密钥热榜聚合 API（返回具体短视频链接）
+export default defineSource(async () => {
+  const data: UApiHotRes = await myFetch(
+    "https://uapis.cn/api/v1/misc/hotboard?type=kuaishou",
+    { timeout: 15000 },
+  )
+  const list = data?.list
+  if (!Array.isArray(list) || !list.length) {
+    throw new Error("快手热榜数据为空")
+  }
+  return list
+    .filter(it => it.title && it.url)
+    .map((it) => {
+      const hot = formatHot(it.extra?.info?.[0])
+      const id = (it.url.match(/short-video\/([^/?]+)/) || [])[1] || String(it.index)
+      return {
+        id,
+        title: it.title,
+        url: it.url,
+        extra: hot ? { info: `🔥 热度 ${hot}` } : {},
+      }
+    })
+})
