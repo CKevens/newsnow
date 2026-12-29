@@ -257,8 +257,6 @@ export const originSources = {
     type: "hottest",
     column: "video",
     color: "orange",
-    // cloudflare pages cannot access
-    disable: "cf",
     home: "https://www.kuaishou.com",
   },
   "kaopu": {

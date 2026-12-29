@@ -1,61 +1,32 @@
-interface KuaishouRes {
-  defaultClient: {
-    ROOT_QUERY: {
-      "visionHotRank({\"page\":\"home\"})": {
-        type: string
-        id: string
-        typename: string
-      }
-      [key: string]: any
-    }
-    [key: string]: any
-  }
+import type { NewsItem } from "@shared/types"
+
+// TEMP PROBE: test kuaishou endpoints from Cloudflare Pages egress
+const H = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "zh-CN,zh;q=0.9",
+}
+const cases: [string, string, any][] = [
+  ["home-default", "https://www.kuaishou.com/?isHome=1", {}],
+  ["home-browserhdr", "https://www.kuaishou.com/?isHome=1", { headers: H }],
+  ["root-browserhdr", "https://www.kuaishou.com/", { headers: H }],
+  ["short-default", "https://www.kuaishou.com/?isHome=1", { responseType: "text" }],
+]
+
+const probe = async (): Promise<NewsItem[]> => {
+  const settled = await Promise.allSettled(
+    cases.map(async ([name, u, opt]) => {
+      const text: string = await myFetch(u, { timeout: 15000, responseType: "text", ...opt })
+      const apollo = "__APOLLO_STATE__" in text
+      const hot = "visionHotRank" in text
+      return `[${name}] len=${text.length} apollo=${apollo} hot=${hot} head=${text.slice(0, 180).replace(/\s+/g, " ")}`
+    })
+  )
+  return settled.map((r, i) => ({
+    id: `probe-${i}`,
+    url: cases[i][1],
+    title: r.status === "fulfilled" ? r.value : `[${cases[i][0]}] ERR ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`,
+  }))
 }
 
-interface HotRankData {
-  result: number
-  pcursor: string
-  webPageArea: string
-  items: {
-    type: string
-    generated: boolean
-    id: string
-    typename: string
-  }[]
-}
-
-export default defineSource(async () => {
-  // 获取快手首页HTML
-  const html = await myFetch("https://www.kuaishou.com/?isHome=1")
-  // 提取window.__APOLLO_STATE__中的数据
-  const matches = (html as string).match(/window\.__APOLLO_STATE__\s*=\s*(\{.+?\});/)
-  if (!matches) {
-    throw new Error("无法获取快手热榜数据")
-  }
-
-  // 解析JSON数据
-  const data: KuaishouRes = JSON.parse(matches[1])
-
-  // 获取热榜数据ID
-  const hotRankId = data.defaultClient.ROOT_QUERY["visionHotRank({\"page\":\"home\"})"].id
-
-  // 获取热榜列表数据
-  const hotRankData = data.defaultClient[hotRankId] as HotRankData
-  // 转换数据格式
-  return hotRankData.items.filter(k => data.defaultClient[k.id].tagType !== "置顶").map((item) => {
-    // 从id中提取实际的热搜词
-    const hotSearchWord = item.id.replace("VisionHotRankItem:", "")
-
-    // 获取具体的热榜项数据
-    const hotItem = data.defaultClient[item.id]
-
-    return {
-      id: hotSearchWord,
-      title: hotItem.name,
-      url: `https://www.kuaishou.com/search/video?searchKey=${encodeURIComponent(hotItem.name)}`,
-      extra: {
-        icon: hotItem.iconUrl,
-      },
-    }
-  })
-})
+export default defineSource({ "kuaishou": probe })
